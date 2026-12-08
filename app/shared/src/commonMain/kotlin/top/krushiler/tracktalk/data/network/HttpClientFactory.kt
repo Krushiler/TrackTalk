@@ -5,6 +5,9 @@ import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.logging.LogLevel
+import io.ktor.client.plugins.logging.Logger
+import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
@@ -17,6 +20,8 @@ import top.krushiler.tracktalk.GmsJson
 
 internal const val APP_BUILD_HEADER = "X-App-Build"
 internal const val APP_OUTDATED_HEADER = "X-App-Outdated"
+
+internal expect val platformHttpLogger: Logger
 
 expect fun createHttpEngine(): HttpClientEngine
 
@@ -44,6 +49,10 @@ private fun HttpClientConfig<*>.configureTrackTalk(
     appUpdate: AppUpdateState?,
 ) {
     expectSuccess = true
+    install(Logging) {
+        logger = platformHttpLogger
+        level = LogLevel.INFO
+    }
     install(ContentNegotiation) {
         json(GmsJson)
     }

@@ -1,5 +1,6 @@
 package top.krushiler.tracktalk.data.network
 
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import top.krushiler.tracktalk.data.storage.AuthTokens

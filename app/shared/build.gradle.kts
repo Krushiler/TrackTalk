@@ -87,6 +87,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.androidx.lifecycle.viewmodel.navigation3)
             implementation(libs.ktor.clientCore)
+            implementation(libs.ktor.clientLogging)
             implementation(libs.ktor.clientContentNegotiation)
             implementation(libs.ktor.clientWebsockets)
             implementation(libs.ktor.serializationKotlinxJson)
