@@ -1,0 +1,12 @@
+---
+description: Do not run Gradle builds; the user builds and tests themselves
+alwaysApply: true
+---
+
+# No Gradle builds
+
+The user builds, installs, and runs this project. Do not start Gradle.
+
+Do not run `./gradlew`, `gradle`, or Android Studio Gradle tasks, including `assemble`, `build`, `install*`, `bundle*`, `compile*`, `test`, `check`, and `connected*`.
+
+Reading Gradle files is fine. If a change needs a rebuild or a device install, say which task the user should run and wait. Do not run it.

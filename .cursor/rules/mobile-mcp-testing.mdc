@@ -1,0 +1,15 @@
+---
+description: Debug and test the mobile app with the mobile-mcp tools
+alwaysApply: true
+---
+
+# Test with mobile-mcp
+
+Debug and exercise the Android or iOS app through the `user-mobile-mcp` tools (`GetDynamicTools` for schemas, then `CallDynamicTool`). Do not verify behavior with Gradle, instrumentation tests, or screenshots you invent.
+
+- Call `mobile_list_available_devices` and pass that device id on every later call. Use a local device. Allocate a remote device only after the user agrees, and release it when finished.
+- Launch the installed app with `mobile_launch_app`. Android application id: `ru.powerofpoint.gms_app`. iOS bundle id is `PRODUCT_BUNDLE_IDENTIFIER` in `app/iosApp/Configuration/Config.xcconfig`.
+- Read the screen with `mobile_list_elements_on_screen` and tap by element ref. Use `mobile_take_screenshot` only to judge appearance or when an element is missing from the hierarchy.
+- Group a known tap/type sequence into one `mobile_batch_commands` call.
+- On a failure, check `mobile_get_device_logs`, `mobile_list_crashes`, and `mobile_get_crash` before changing code.
+- If the installed build is stale, ask the user to rebuild and reinstall. Do not build it yourself.
