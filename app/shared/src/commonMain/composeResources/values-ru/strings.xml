@@ -138,6 +138,8 @@
     <string name="location_history_until_now">%1$s – сейчас</string>
     <string name="location_history_range_label">%1$s – %2$s</string>
     <string name="say_hello_to">Напишите %1$s</string>
+    <string name="chat_options">Параметры</string>
+    <string name="share_your_location">Показывать геолокацию</string>
     <string name="appearance">Оформление</string>
     <string name="theme_light">Светлая</string>
     <string name="theme_dark">Тёмная</string>

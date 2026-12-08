@@ -134,7 +134,11 @@ private fun SessionNavHost(signedIn: Boolean) {
                 AddFriendRoute(onBack = { backStack.removeLastOrNull() })
             }
             entry<AppDestination.Chat> { destination ->
-                ChatRoute(person = destination.person, onBack = { backStack.removeLastOrNull() })
+                ChatRoute(
+                    person = destination.person,
+                    onBack = { backStack.removeLastOrNull() },
+                    onOpenHistory = { backStack.add(AppDestination.LocationHistory(destination.person)) },
+                )
             }
             entry<AppDestination.LocationHistory> { destination ->
                 LocationHistoryRoute(

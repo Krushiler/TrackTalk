@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.NotificationsNone
@@ -89,6 +90,7 @@ object AppIcons {
     val smartphone: ImageVector = Icons.Rounded.Smartphone
     val notifications: ImageVector = Icons.Rounded.NotificationsNone
     val map: ImageVector = Icons.Rounded.Map
+    val more: ImageVector = Icons.Rounded.MoreVert
     val mapOutlined: ImageVector = Icons.Outlined.OutlinedMap
     val shield: ImageVector = Icons.Outlined.Shield
     val darkMode: ImageVector = Icons.Outlined.DarkMode

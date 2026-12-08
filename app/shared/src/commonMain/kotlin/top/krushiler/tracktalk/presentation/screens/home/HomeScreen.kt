@@ -57,7 +57,6 @@ fun HomeRoute(
                 HomeTab.Map -> MapRoute(locationSync = locationSync, onOpenHistory = onOpenHistory)
                 HomeTab.Friends -> FriendsRoute(
                     onOpenChat = onOpenChat,
-                    onOpenHistory = onOpenHistory,
                     onAddFriend = onAddFriend,
                 )
                 HomeTab.Profile -> ProfileRoute(sharing = sync, onLoggedOut = onLogout)

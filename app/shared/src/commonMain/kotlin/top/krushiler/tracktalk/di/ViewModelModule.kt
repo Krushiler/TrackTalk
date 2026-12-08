@@ -28,6 +28,6 @@ fun viewModelModule(baseUrl: String) = module {
             baseUrl = baseUrl,
         )
     }
-    viewModel { (person: PersonRef) -> ChatViewModel(person, get(), get()) }
+    viewModel { (person: PersonRef) -> ChatViewModel(person, get(), get(), get()) }
     viewModel { (person: PersonRef) -> LocationHistoryViewModel(person, get(), get()) }
 }
