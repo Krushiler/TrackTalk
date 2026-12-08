@@ -12,7 +12,7 @@ import top.krushiler.tracktalk.feature.user.userModule
 
 internal fun serverModules(config: AppConfig): List<Module> = listOf(
     databaseModule(config),
-    userModule(),
+    userModule(config.avatarStorage),
     authModule(),
     friendshipModule(),
     locationModule(),

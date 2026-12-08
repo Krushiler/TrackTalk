@@ -2,6 +2,7 @@ package top.krushiler.tracktalk.feature.user
 
 import io.ktor.http.HttpStatusCode
 import kotlin.coroutines.cancellation.CancellationException
+import org.slf4j.LoggerFactory
 import top.krushiler.tracktalk.dto.FcmTokenUpdate
 import top.krushiler.tracktalk.dto.UsernameUpdate
 import top.krushiler.tracktalk.http.ApiException
@@ -43,9 +44,11 @@ internal class UserService(
             ?: throw ApiException(HttpStatusCode.Unauthorized, "User not found")
     }
 
+    suspend fun readAvatar(key: String): ByteArray? = storageOperation("read") { avatars.read(key) }
+
     suspend fun updateAvatar(userId: Long, bytes: ByteArray, contentType: String): User {
         val normalized = contentType.substringBefore(";").trim().lowercase()
-        if (normalized !in ALLOWED_AVATAR_TYPES) {
+        if (normalized !in allowedAvatarTypes) {
             throw ApiException(HttpStatusCode.BadRequest, "Avatar must be jpeg, png, webp, or gif")
         }
         if (bytes.isEmpty()) {
@@ -54,44 +57,48 @@ internal class UserService(
         if (bytes.size > MAX_AVATAR_BYTES) {
             throw ApiException(HttpStatusCode.BadRequest, "Avatar must be 5MB or smaller")
         }
-        val previous = current(userId)
-        val newKey = try {
-            avatars.upload(bytes, normalized)
-        } catch (cancel: CancellationException) {
-            throw cancel
-        } catch (error: Exception) {
-            throw ApiException(
-                HttpStatusCode.BadGateway,
-                "Failed to upload avatar to storage: ${error.message}",
-            )
+        require(userId)
+        val newKey = storageOperation("upload") { avatars.upload(bytes, normalized) }
+        val change = users.changeAvatarKey(userId, newKey)
+        if (change == null) {
+            deleteUnusedAvatar(newKey)
+            throw ApiException(HttpStatusCode.Unauthorized, "User not found")
         }
-        val updated = users.changeAvatarKey(userId, newKey)
-            ?: throw ApiException(HttpStatusCode.Unauthorized, "User not found")
-        if (previous.avatarKey != null && previous.avatarKey != newKey) {
-            avatars.delete(previous.avatarKey)
-        }
-        return profiles.user(updated)
+        if (change.previousKey != newKey) deleteUnusedAvatar(change.previousKey)
+        return profiles.user(change.user)
     }
 
     suspend fun removeAvatar(userId: Long): User {
-        val previous = current(userId)
-        val updated = users.changeAvatarKey(userId, null)
+        val change = users.changeAvatarKey(userId, null)
             ?: throw ApiException(HttpStatusCode.Unauthorized, "User not found")
-        avatars.delete(previous.avatarKey)
-        return profiles.user(updated)
+        deleteUnusedAvatar(change.previousKey)
+        return profiles.user(change.user)
+    }
+
+    private suspend fun deleteUnusedAvatar(key: String?) {
+        if (key == null) return
+        try {
+            avatars.delete(key)
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (error: Exception) {
+            logger.warn("Avatar cleanup failed ({})", error.javaClass.simpleName)
+        }
+    }
+
+    private suspend fun <T> storageOperation(operation: String, block: suspend () -> T): T = try {
+        block()
+    } catch (cancel: CancellationException) {
+        throw cancel
+    } catch (error: Exception) {
+        logger.warn("Avatar storage {} failed ({})", operation, error.javaClass.simpleName)
+        throw ApiException(HttpStatusCode.BadGateway, "Failed to $operation avatar")
     }
 
     private suspend fun current(userId: Long): UserRecord =
         users.find(userId) ?: throw ApiException(HttpStatusCode.Unauthorized, "User not found")
 
     private companion object {
-        val ALLOWED_AVATAR_TYPES = setOf(
-            "image/jpeg",
-            "image/jpg",
-            "image/png",
-            "image/webp",
-            "image/gif",
-        )
-        const val MAX_AVATAR_BYTES = 5 * 1024 * 1024
+        val logger = LoggerFactory.getLogger(UserService::class.java)
     }
 }

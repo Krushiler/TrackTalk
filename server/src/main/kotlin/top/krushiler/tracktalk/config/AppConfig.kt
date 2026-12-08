@@ -11,12 +11,14 @@ data class AppConfig(
     val minAppBuild: Int = 1,
     val bcryptCost: Int = 12,
     val databaseUrl: String? = null,
+    val avatarStorage: S3AvatarConfig? = null,
 ) {
     companion object {
         fun fromEnvironment(): AppConfig {
             val dotenv = loadDotEnv()
             val jwtSecret = env(dotenv, "JWT_SECRET")
                 ?: error("JWT_SECRET is missing. Set it in the environment or server/.env (see server/.env.example).")
+            val databaseUrl = env(dotenv, "DATABASE_URL")
             return AppConfig(
                 host = env(dotenv, "HOST") ?: "0.0.0.0",
                 port = env(dotenv, "PORT")?.toIntOrNull() ?: 8080,
@@ -27,7 +29,32 @@ data class AppConfig(
                     ?: (60L * 24L * 30L),
                 minAppBuild = env(dotenv, "MIN_APP_BUILD")?.toIntOrNull() ?: 1,
                 bcryptCost = env(dotenv, "BCRYPT_COST")?.toIntOrNull()?.coerceIn(4, 31) ?: 12,
-                databaseUrl = env(dotenv, "DATABASE_URL"),
+                databaseUrl = databaseUrl,
+                avatarStorage = S3AvatarConfig.fromEnvironment(dotenv, required = databaseUrl != null),
+            )
+        }
+    }
+}
+
+class S3AvatarConfig(
+    val endpoint: String,
+    val accessKey: String,
+    val secretKey: String,
+    val bucket: String,
+    val region: String,
+) {
+    companion object {
+        internal fun fromEnvironment(dotenv: Map<String, String>, required: Boolean): S3AvatarConfig? {
+            val endpoint = env(dotenv, "S3_ENDPOINT_URL")
+            val accessKey = env(dotenv, "S3_ACCESS_KEY")
+            val secretKey = env(dotenv, "S3_SECRET_KEY")
+            if (!required && endpoint == null && accessKey == null && secretKey == null) return null
+            return S3AvatarConfig(
+                endpoint = requireNotNull(endpoint) { "S3_ENDPOINT_URL is missing" },
+                accessKey = requireNotNull(accessKey) { "S3_ACCESS_KEY is missing" },
+                secretKey = requireNotNull(secretKey) { "S3_SECRET_KEY is missing" },
+                bucket = env(dotenv, "S3_BUCKET") ?: "gms-images",
+                region = env(dotenv, "S3_REGION") ?: "us-east-1",
             )
         }
     }

@@ -29,21 +29,29 @@ internal class UserRepository(private val database: GmsDatabase) {
         val me = findUser(userId) ?: return@transaction UsernameChange.Missing
         val taken = findUserByUsername(username)
         if (taken != null && taken.id != me.id) return@transaction UsernameChange.Taken
-        UsernameChange.Updated(saveUser(me.copy(username = username)))
+        Users.update({ Users.id eq userId.asDbId() }) { it[Users.username] = username }
+        UsernameChange.Updated(checkNotNull(findUser(userId)))
     }
 
     suspend fun changeFcmToken(userId: Long, token: String): UserRecord? = database.transaction {
-        val me = findUser(userId) ?: return@transaction null
-        saveUser(me.copy(fcmToken = token))
+        val updated = Users.update({ Users.id eq userId.asDbId() }) { it[fcmToken] = token }
+        if (updated == 0) null else findUser(userId)
     }
 
-    suspend fun changeAvatarKey(userId: Long, avatarKey: String?): UserRecord? = database.transaction {
-        val me = findUser(userId) ?: return@transaction null
-        saveUser(me.copy(avatarKey = avatarKey))
+    suspend fun changeAvatarKey(userId: Long, avatarKey: String?): AvatarChange? = database.transaction {
+        val previous = Users.selectAll()
+            .where { Users.id eq userId.asDbId() }
+            .forUpdate()
+            .singleOrNull()
+            ?.toUser() ?: return@transaction null
+        Users.update({ Users.id eq userId.asDbId() }) { it[Users.avatarKey] = avatarKey }
+        AvatarChange(previous.copy(avatarKey = avatarKey), previous.avatarKey)
     }
 
     suspend fun fcmToken(userId: Long): String? = database.transaction { findUser(userId)?.fcmToken }
 }
+
+internal data class AvatarChange(val user: UserRecord, val previousKey: String?)
 
 internal sealed interface UsernameChange {
     data class Updated(val user: UserRecord) : UsernameChange
@@ -84,17 +92,6 @@ internal fun insertUser(login: String, username: String, passwordHash: String): 
         avatarKey = null,
         fcmToken = null,
     )
-}
-
-internal fun saveUser(record: UserRecord): UserRecord {
-    val updated = Users.update({ Users.id eq record.id.asDbId() }) {
-        it[username] = record.username
-        it[passwordHash] = record.passwordHash
-        it[avatarKey] = record.avatarKey
-        it[fcmToken] = record.fcmToken
-    }
-    if (updated == 0) error("User ${record.id} is not stored")
-    return record
 }
 
 private fun ResultRow.toUser(): UserRecord = UserRecord(

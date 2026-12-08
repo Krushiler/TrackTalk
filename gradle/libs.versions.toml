@@ -26,6 +26,7 @@ bcrypt = "0.10.2"
 exposed = "1.6.1"
 h2 = "2.3.232"
 postgresql = "42.7.7"
+minio = "8.6.0"
 material3 = "1.12.0-alpha03"
 navigation3 = "1.2.0"
 google-services = "4.5.0"
@@ -75,6 +76,7 @@ bcrypt = { module = "at.favre.lib:bcrypt", version.ref = "bcrypt" }
 exposed-jdbc = { module = "org.jetbrains.exposed:exposed-jdbc", version.ref = "exposed" }
 exposed-java-time = { module = "org.jetbrains.exposed:exposed-java-time", version.ref = "exposed" }
 postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
+minio = { module = "io.minio:minio", version.ref = "minio" }
 h2 = { module = "com.h2database:h2", version.ref = "h2" }
 ktor-clientCore = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-clientContentNegotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }

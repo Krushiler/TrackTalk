@@ -2,33 +2,88 @@ package top.krushiler.tracktalk
 
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocket
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.forms.MultiPartFormDataContent
+import io.ktor.client.request.forms.formData
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
+import java.util.Base64
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.withTimeout
 import top.krushiler.tracktalk.config.AppConfig
 import top.krushiler.tracktalk.dto.LoginResponse
 import top.krushiler.tracktalk.dto.RefreshResponse
 import top.krushiler.tracktalk.model.ChatMessage
+import top.krushiler.tracktalk.model.User
 import top.krushiler.tracktalk.http.ErrorResponse
 import top.krushiler.tracktalk.http.UpdateRequiredResponse
 import top.krushiler.tracktalk.ws.RealtimeEvent
 
 class ApplicationTest {
+    @Test
+    fun profileAvatarCanBeFetchedReplacedAndRemoved() = testApplication {
+        application { module(testConfig) }
+        val login = client.login("ada", "secret")
+        val png = Base64.getDecoder().decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNwaPgPAALDAcBv0mA2AAAAAElFTkSuQmCC",
+        )
+
+        suspend fun upload(): String {
+            val response = client.put("/users/me/avatar") {
+                header("X-App-Build", "1")
+                header(HttpHeaders.Authorization, "Bearer ${login.accessToken}")
+                setBody(MultiPartFormDataContent(formData {
+                    append("file", png, Headers.build {
+                        append(HttpHeaders.ContentType, "image/png")
+                        append(HttpHeaders.ContentDisposition, "filename=\"avatar.png\"")
+                    })
+                }))
+            }
+            assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
+            return assertNotNull(GmsJson.decodeFromString<User>(response.bodyAsText()).avatarUrl)
+        }
+
+        val oldUrl = upload()
+        val me = client.get("/users/me") { gms(login.accessToken) }
+        assertEquals(oldUrl, GmsJson.decodeFromString<User>(me.bodyAsText()).avatarUrl)
+        val image = client.get(oldUrl) { gms(login.accessToken) }
+        assertEquals(HttpStatusCode.OK, image.status)
+        assertEquals("image/png", image.headers[HttpHeaders.ContentType])
+        assertContentEquals(png, image.bodyAsBytes())
+        assertEquals(HttpStatusCode.Unauthorized, client.get(oldUrl) { gms() }.status)
+
+        val newUrl = upload()
+        assertNotEquals(oldUrl, newUrl)
+        assertEquals(HttpStatusCode.NotFound, client.get(oldUrl) { gms(login.accessToken) }.status)
+        assertContentEquals(png, client.get(newUrl) { gms(login.accessToken) }.bodyAsBytes())
+
+        val removed = client.delete("/users/me/avatar") { gms(login.accessToken) }
+        assertEquals(HttpStatusCode.OK, removed.status)
+        assertNull(GmsJson.decodeFromString<User>(removed.bodyAsText()).avatarUrl)
+        assertEquals(HttpStatusCode.NotFound, client.get(newUrl) { gms(login.accessToken) }.status)
+    }
+
     @Test
     fun rootAndHealthDoNotRequireAppBuild() = testApplication {
         application { module(testConfig) }
