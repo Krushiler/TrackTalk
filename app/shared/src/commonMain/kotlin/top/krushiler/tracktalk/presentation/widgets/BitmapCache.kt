@@ -1,12 +1,13 @@
 package top.krushiler.tracktalk.presentation.widgets
 
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.decodeToImageBitmap
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsBytes
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import top.krushiler.tracktalk.platform.decodeAvatarBitmap
 
 object BitmapCache {
     private val images = LinkedHashMap<String, ImageBitmap>()
@@ -15,8 +16,13 @@ object BitmapCache {
 
     suspend fun load(http: HttpClient, url: String): ImageBitmap? {
         lock.withLock { touch(url) }?.let { return it }
-        val bytes = runCatching { http.get(url).bodyAsBytes() }.getOrNull() ?: return null
-        val bitmap = runCatching { bytes.decodeToImageBitmap() }.getOrNull() ?: return null
+        val bitmap = try {
+            decodeAvatarBitmap(http.get(url).bodyAsBytes()) ?: return null
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            return null
+        }
         return lock.withLock {
             touch(url) ?: bitmap.also { store(url, it) }
         }

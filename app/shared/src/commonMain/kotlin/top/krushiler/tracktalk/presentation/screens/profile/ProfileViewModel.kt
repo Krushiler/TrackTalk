@@ -11,6 +11,7 @@ import top.krushiler.tracktalk.data.repository.AuthRepository
 import top.krushiler.tracktalk.model.User
 import top.krushiler.tracktalk.platform.AvatarPick
 import top.krushiler.tracktalk.platform.AvatarPicker
+import top.krushiler.tracktalk.platform.AvatarSource
 import top.krushiler.tracktalk.platform.clearBackgroundLocationSync
 import top.krushiler.tracktalk.presentation.LoadState
 import top.krushiler.tracktalk.presentation.userMessage
@@ -52,10 +53,10 @@ class ProfileViewModel(
         }
     }
 
-    fun pickAvatar() {
+    fun pickAvatar(source: AvatarSource) {
         if (uiState.value.isUploadingAvatar) return
         viewModelScope.launch {
-            when (val picked = avatarPicker.pick()) {
+            when (val picked = avatarPicker.pick(source)) {
                 is AvatarPick.Image -> upload(picked.bytes, picked.contentType)
                 AvatarPick.Unsupported -> uiState.update { it.copy(notice = next(ProfileNotice.ComingSoon)) }
                 AvatarPick.Cancelled -> Unit

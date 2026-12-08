@@ -27,6 +27,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.offset
 import io.ktor.client.HttpClient
 import org.koin.compose.koinInject
+import top.krushiler.tracktalk.di.legacyAvatarHttp
 import top.krushiler.tracktalk.presentation.theme.AppColors
 
 @Composable
@@ -107,11 +108,16 @@ fun AppAvatar(
 
 @Composable
 fun rememberRemoteBitmap(url: String?): ImageBitmap? {
-    val http = koinInject<HttpClient>()
-    var bitmap by remember(url) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(url) {
-        val target = url?.trim().orEmpty()
-        bitmap = if (target.isEmpty()) null else BitmapCache.load(http, target)
+    val target = url?.trim().orEmpty()
+    val http = when {
+        target.startsWith("/users/avatars/") -> koinInject<HttpClient>()
+        target.startsWith("https://", ignoreCase = true) ||
+            target.startsWith("http://", ignoreCase = true) -> koinInject<HttpClient>(legacyAvatarHttp)
+        else -> return null
+    }
+    var bitmap by remember(target) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(http, target) {
+        bitmap = BitmapCache.load(http, target)
     }
     return bitmap
 }

@@ -61,6 +61,7 @@ import tracktalk.app.shared.generated.resources.sharing_live_location
 import tracktalk.app.shared.generated.resources.username
 import tracktalk.app.shared.generated.resources.username_updated
 import tracktalk.app.shared.generated.resources.your_location_is_hidden
+import top.krushiler.tracktalk.platform.AvatarSource
 import top.krushiler.tracktalk.platform.isWebTarget
 import top.krushiler.tracktalk.platform.openExternalUrl
 import top.krushiler.tracktalk.presentation.LoadState
@@ -103,7 +104,7 @@ fun ProfileRoute(
 fun ProfileScreen(
     state: ProfileUiState,
     sharing: Boolean,
-    onPickAvatar: () -> Unit,
+    onPickAvatar: (AvatarSource) -> Unit,
     onUpdateUsername: (String) -> Unit,
     onLogout: () -> Unit,
     onClearNotice: () -> Unit,
@@ -209,9 +210,13 @@ fun ProfileScreen(
     if (showAvatar) {
         AvatarSheet(
             onDismiss = { showAvatar = false },
-            onPick = {
+            onCamera = {
                 showAvatar = false
-                onPickAvatar()
+                onPickAvatar(AvatarSource.Camera)
+            },
+            onGallery = {
+                showAvatar = false
+                onPickAvatar(AvatarSource.Gallery)
             },
         )
     }
@@ -292,18 +297,18 @@ private fun UsernameSheet(initial: String, saving: Boolean, onDismiss: () -> Uni
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AvatarSheet(onDismiss: () -> Unit, onPick: () -> Unit) {
+private fun AvatarSheet(onDismiss: () -> Unit, onCamera: () -> Unit, onGallery: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color.White, dragHandle = null) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             ListItem(
                 headlineContent = { Text(stringResource(Res.string.camera)) },
                 leadingContent = { Icon(AppIcons.camera, contentDescription = null) },
-                modifier = Modifier.clickable(onClick = onPick),
+                modifier = Modifier.clickable(onClick = onCamera),
             )
             ListItem(
                 headlineContent = { Text(stringResource(Res.string.gallery)) },
                 leadingContent = { Icon(AppIcons.gallery, contentDescription = null) },
-                modifier = Modifier.clickable(onClick = onPick),
+                modifier = Modifier.clickable(onClick = onGallery),
             )
         }
     }

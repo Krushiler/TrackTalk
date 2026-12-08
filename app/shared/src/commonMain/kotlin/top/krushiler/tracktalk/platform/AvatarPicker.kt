@@ -25,8 +25,13 @@ sealed interface AvatarPick {
     data object Unsupported : AvatarPick
 }
 
+enum class AvatarSource {
+    Camera,
+    Gallery,
+}
+
 interface AvatarPicker {
-    suspend fun pick(): AvatarPick
+    suspend fun pick(source: AvatarSource): AvatarPick
 }
 
 expect fun createAvatarPicker(): AvatarPicker

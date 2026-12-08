@@ -103,7 +103,7 @@ private fun CLLocation.toPoint(): GeoPoint {
 }
 
 actual fun createAvatarPicker(): AvatarPicker = object : AvatarPicker {
-    override suspend fun pick(): AvatarPick = AvatarPick.Unsupported
+    override suspend fun pick(source: AvatarSource): AvatarPick = AvatarPick.Unsupported
 }
 
 actual fun openExternalUrl(url: String) {
