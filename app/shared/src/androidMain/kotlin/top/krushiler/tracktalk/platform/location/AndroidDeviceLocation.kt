@@ -9,12 +9,14 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import top.krushiler.tracktalk.geo.GeoPoint
 import top.krushiler.tracktalk.platform.DeviceLocation
 import top.krushiler.tracktalk.platform.LocationAccess
@@ -24,6 +26,8 @@ import top.krushiler.tracktalk.platform.permission.locationPermissions
 private const val FineLocation = android.Manifest.permission.ACCESS_FINE_LOCATION
 private const val CoarseLocation = android.Manifest.permission.ACCESS_COARSE_LOCATION
 private const val BackgroundLocation = android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
+private const val MaxFixAgeNanos = 30_000_000_000L
+private const val MaxAccuracyLossMeters = 200f
 
 @SuppressLint("MissingPermission")
 class AndroidDeviceLocation(
@@ -38,8 +42,22 @@ class AndroidDeviceLocation(
             close()
             return@callbackFlow
         }
+        var lastFix: Location? = null
         val listener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
+                val now = SystemClock.elapsedRealtimeNanos()
+                // Providers can deliver cached fixes even through a live update callback.
+                if (!location.isFresh(now) || !location.hasAccuracy()) return
+                val previous = lastFix
+                if (previous != null) {
+                    if (location.elapsedRealtimeNanos <= previous.elapsedRealtimeNanos) return
+                    val accuracyLoss = location.accuracy - previous.accuracy
+                    // A coarse network fix must not displace a recent, accurate GPS fix.
+                    if (previous.isFresh(now) && accuracyLoss > 0f &&
+                        (location.provider != previous.provider || accuracyLoss > MaxAccuracyLossMeters)
+                    ) return
+                }
+                lastFix = location
                 trySend(location.toPoint())
             }
 
@@ -50,19 +68,35 @@ class AndroidDeviceLocation(
 
             override fun onProviderDisabled(provider: String) = Unit
         }
-        val provider = when {
-            manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
-            manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
-            else -> null
+        val providers = buildList {
+            // Keep network updates active while GPS is acquiring a fix, including indoors.
+            if (LocationManager.NETWORK_PROVIDER in manager.allProviders) {
+                add(LocationManager.NETWORK_PROVIDER)
+            }
+            if (context.checkSelfPermission(FineLocation) == android.content.pm.PackageManager.PERMISSION_GRANTED &&
+                LocationManager.GPS_PROVIDER in manager.allProviders
+            ) {
+                add(LocationManager.GPS_PROVIDER)
+            }
         }
-        if (provider == null) {
+        var registered = false
+        for (provider in providers) {
+            try {
+                // Allow accuracy improvements even when the device has not moved.
+                manager.requestLocationUpdates(provider, 5_000L, 0f, listener, Looper.getMainLooper())
+                registered = true
+            } catch (_: IllegalArgumentException) {
+                // A provider can disappear; keep listening to the remaining providers.
+            } catch (_: SecurityException) {
+                // Precise access can be revoked independently of approximate access.
+            }
+        }
+        if (!registered) {
             close()
             return@callbackFlow
         }
-        manager.getLastKnownLocation(provider)?.let { trySend(it.toPoint()) }
-        manager.requestLocationUpdates(provider, 5_000L, 10f, listener, Looper.getMainLooper())
         awaitClose { manager.removeUpdates(listener) }
-    }
+    }.conflate()
 
     override suspend fun requestWhileInUse() {
         request()
@@ -118,3 +152,6 @@ class AndroidDeviceLocation(
 }
 
 private fun Location.toPoint() = GeoPoint(latitude, longitude)
+
+private fun Location.isFresh(nowNanos: Long): Boolean =
+    nowNanos - elapsedRealtimeNanos in 0L..MaxFixAgeNanos

@@ -23,6 +23,7 @@ fun viewModelModule(baseUrl: String) = module {
         LocationSyncViewModel(
             deviceLocation = get(),
             locationRepository = get(),
+            locationCache = get(),
             accessToken = get(),
             baseUrl = baseUrl,
         )

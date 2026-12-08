@@ -103,6 +103,7 @@ kotlin {
         iosMain.dependencies {
             implementation(libs.ktor.clientDarwin)
             implementation(libs.maplibre.compose)
+            implementation(libs.androidx.datastore.preferences)
         }
         jsMain.dependencies {
             implementation(libs.wrappers.browser)

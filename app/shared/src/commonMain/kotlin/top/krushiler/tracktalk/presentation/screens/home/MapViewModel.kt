@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import top.krushiler.tracktalk.data.network.AccessTokenStore
 import top.krushiler.tracktalk.data.repository.FriendsRepository
 import top.krushiler.tracktalk.data.repository.LocationRepository
+import top.krushiler.tracktalk.data.storage.LocationCache
 import top.krushiler.tracktalk.data.network.RealtimeClient
 import top.krushiler.tracktalk.geo.GeoPoint
 import top.krushiler.tracktalk.model.FriendLocation
@@ -71,11 +72,13 @@ data class LocationSyncUiState(
     val isSyncing: Boolean = false,
     val location: GeoPoint? = null,
     val error: String? = null,
+    val hasFreshFix: Boolean = false,
 )
 
 class LocationSyncViewModel(
     private val deviceLocation: DeviceLocation,
     private val locationRepository: LocationRepository,
+    private val locationCache: LocationCache,
     private val accessToken: AccessTokenStore,
     private val baseUrl: String,
 ) : ViewModel() {
@@ -87,6 +90,14 @@ class LocationSyncViewModel(
     private var askedAlways = false
 
     init {
+        viewModelScope.launch {
+            val cached = runCatching { locationCache.read() }.getOrNull()
+            if (cached != null) {
+                uiState.update { state ->
+                    if (state.location == null) state.copy(location = cached) else state
+                }
+            }
+        }
         viewModelScope.launch {
             deviceLocation.permission.collect { access ->
                 when (access) {
@@ -136,7 +147,8 @@ class LocationSyncViewModel(
         uiState.update { it.copy(isSyncing = true) }
         syncJob = viewModelScope.launch {
             deviceLocation.fixes.collect { point ->
-                uiState.update { it.copy(isSyncing = true, location = point, error = null) }
+                uiState.update { it.copy(isSyncing = true, location = point, error = null, hasFreshFix = true) }
+                runCatching { locationCache.write(point) }
                 runCatching {
                     locationRepository.sync(Location(point.latitude, point.longitude))
                 }.onFailure { error ->
