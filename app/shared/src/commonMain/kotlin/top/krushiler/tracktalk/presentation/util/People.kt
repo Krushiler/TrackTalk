@@ -15,7 +15,7 @@ import tracktalk.app.shared.generated.resources.minutes_ago
 import tracktalk.app.shared.generated.resources.user_fallback
 import top.krushiler.tracktalk.geo.GeoPoint
 import top.krushiler.tracktalk.geo.distanceMeters
-import top.krushiler.tracktalk.presentation.theme.AppColors
+import top.krushiler.tracktalk.presentation.theme.AvatarPalette
 
 fun personName(username: String, login: String): String {
     val name = username.trim()
@@ -34,7 +34,7 @@ fun initialsOf(name: String): String {
 }
 
 fun avatarColor(id: Long): Color =
-    AppColors.avatarPalette[(id.mod(AppColors.avatarPalette.size.toLong())).toInt()]
+    AvatarPalette[(id.mod(AvatarPalette.size.toLong())).toInt()]
 
 @Composable
 fun displayName(username: String, login: String, id: Long): String {

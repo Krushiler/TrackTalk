@@ -49,7 +49,7 @@ import top.krushiler.tracktalk.model.Friend
 import top.krushiler.tracktalk.presentation.LoadState
 import top.krushiler.tracktalk.presentation.navigation.PersonRef
 import top.krushiler.tracktalk.presentation.navigation.toPerson
-import top.krushiler.tracktalk.presentation.theme.AppColors
+import top.krushiler.tracktalk.presentation.theme.LocalAppColors
 import top.krushiler.tracktalk.presentation.theme.AppIcons
 import top.krushiler.tracktalk.presentation.theme.appTextFieldColors
 
@@ -93,7 +93,7 @@ fun FriendsScreen(
         }
     }
     var query by remember { mutableStateOf("") }
-    Box(Modifier.fillMaxSize().background(AppColors.canvas)) {
+    Box(Modifier.fillMaxSize().background(LocalAppColors.current.canvas)) {
         Column(Modifier.fillMaxSize()) {
             FriendsHeader(query = query, onQuery = { query = it }, onAdd = onAddFriend)
             PullToRefreshBox(
@@ -153,7 +153,7 @@ private fun FriendsHeader(query: String, onQuery: (String) -> Unit, onAdd: () ->
     Column(
         Modifier
             .fillMaxWidth()
-            .background(AppColors.surface)
+            .background(LocalAppColors.current.surface)
             .statusBarsPadding()
             .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp),
     ) {
@@ -170,7 +170,7 @@ private fun FriendsHeader(query: String, onQuery: (String) -> Unit, onAdd: () ->
             onValueChange = onQuery,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             placeholder = { Text(stringResource(Res.string.search_friends)) },
-            leadingIcon = { Icon(AppIcons.search, contentDescription = null, tint = AppColors.slate400) },
+            leadingIcon = { Icon(AppIcons.search, contentDescription = null, tint = LocalAppColors.current.slate400) },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
             colors = appTextFieldColors(),
@@ -195,25 +195,25 @@ private fun FriendTile(
                 .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(AppIcons.chat, contentDescription = null, tint = AppColors.primary, modifier = Modifier.size(20.dp))
-            Text(stringResource(Res.string.message), modifier = Modifier.weight(1f).padding(start = 10.dp), color = AppColors.text, fontSize = 14.sp)
-            Icon(AppIcons.chevronRight, contentDescription = null, tint = AppColors.slate400, modifier = Modifier.size(20.dp))
+            Icon(AppIcons.chat, contentDescription = null, tint = LocalAppColors.current.primary, modifier = Modifier.size(20.dp))
+            Text(stringResource(Res.string.message), modifier = Modifier.weight(1f).padding(start = 10.dp), color = LocalAppColors.current.text, fontSize = 14.sp)
+            Icon(AppIcons.chevronRight, contentDescription = null, tint = LocalAppColors.current.slate400, modifier = Modifier.size(20.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 AppIcons.locationOnOutlined,
                 contentDescription = null,
-                tint = if (friend.locationShared) AppColors.primary else AppColors.slate400,
+                tint = if (friend.locationShared) LocalAppColors.current.primary else LocalAppColors.current.slate400,
                 modifier = Modifier.size(20.dp),
             )
             Text(
                 text = stringResource(if (friend.locationShared) Res.string.can_see_your_location else Res.string.location_hidden_from_them),
                 modifier = Modifier.weight(1f).padding(start = 10.dp),
-                color = AppColors.text,
+                color = LocalAppColors.current.text,
                 fontSize = 14.sp,
             )
             if (busy) {
-                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = AppColors.primary)
+                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = LocalAppColors.current.primary)
             } else {
                 Switch(checked = friend.locationShared, onCheckedChange = onToggleShare)
             }

@@ -1,7 +1,6 @@
 package top.krushiler.tracktalk.presentation.screens.friends
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -45,7 +43,7 @@ import tracktalk.app.shared.generated.resources.friend_login
 import tracktalk.app.shared.generated.resources.send_request
 import top.krushiler.tracktalk.model.Friend
 import top.krushiler.tracktalk.presentation.LoadState
-import top.krushiler.tracktalk.presentation.theme.AppColors
+import top.krushiler.tracktalk.presentation.theme.LocalAppColors
 import top.krushiler.tracktalk.presentation.theme.AppIcons
 import top.krushiler.tracktalk.presentation.theme.GradientButton
 import top.krushiler.tracktalk.presentation.theme.appTextFieldColors
@@ -53,6 +51,7 @@ import top.krushiler.tracktalk.presentation.util.avatarColor
 import top.krushiler.tracktalk.presentation.util.displayName
 import top.krushiler.tracktalk.presentation.util.initialsOf
 import top.krushiler.tracktalk.presentation.widgets.AppAvatar
+import top.krushiler.tracktalk.presentation.widgets.circleClickable
 import top.krushiler.tracktalk.presentation.widgets.EmptyHint
 import top.krushiler.tracktalk.presentation.widgets.HairlineDivider
 import top.krushiler.tracktalk.presentation.widgets.SectionCard
@@ -64,9 +63,8 @@ internal fun AddFriendButton(onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(38.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(AppColors.primary)
-            .clickable(onClick = onClick),
+            .background(LocalAppColors.current.primary, RoundedCornerShape(12.dp))
+            .circleClickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -80,20 +78,20 @@ internal fun AddFriendButton(onClick: () -> Unit) {
 
 @Composable
 internal fun FriendPeopleSection(
-    title: String,
+    title: String?,
     state: LoadState<List<Friend>>,
     empty: String,
     people: List<Friend>?,
     tile: @Composable (Friend) -> Unit,
 ) {
-    SectionHeader(title = title, count = people?.size)
+    if (title != null) SectionHeader(title = title, count = people?.size)
     when {
         state is LoadState.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = AppColors.primary)
+            CircularProgressIndicator(color = LocalAppColors.current.primary)
         }
         state is LoadState.Failed -> Text(
             state.message,
-            color = AppColors.danger,
+            color = LocalAppColors.current.danger,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
             fontSize = 13.sp,
         )
@@ -114,8 +112,8 @@ internal fun UserRow(friend: Friend) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         AppAvatar(initials = initialsOf(name), color = avatarColor(friend.id), imageUrl = friend.avatarUrl, size = 48.dp)
         Column(Modifier.padding(start = 12.dp)) {
-            Text(name, color = AppColors.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-            if (handle != null) Text("@$handle", color = AppColors.muted, fontSize = 12.sp)
+            Text(name, color = LocalAppColors.current.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            if (handle != null) Text("@$handle", color = LocalAppColors.current.muted, fontSize = 12.sp)
         }
     }
 }
@@ -130,7 +128,7 @@ internal fun IncomingTile(friend: Friend, busy: Boolean, onAccept: () -> Unit, o
             }
             TextButton(onClick = onAccept, enabled = !busy, modifier = Modifier.weight(1f)) {
                 if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                else Text(stringResource(Res.string.accept), color = AppColors.primary, fontWeight = FontWeight.SemiBold)
+                else Text(stringResource(Res.string.accept), color = LocalAppColors.current.primary, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -145,7 +143,7 @@ internal fun OutgoingTile(friend: Friend, busy: Boolean, onCancel: () -> Unit) {
         Box(Modifier.weight(1f)) { UserRow(friend) }
         TextButton(onClick = onCancel, enabled = !busy) {
             if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            else Text(stringResource(Res.string.cancel), color = AppColors.danger, fontWeight = FontWeight.SemiBold)
+            else Text(stringResource(Res.string.cancel), color = LocalAppColors.current.danger, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -160,16 +158,16 @@ internal fun AddFriendSheet(sending: Boolean, onDismiss: () -> Unit, onSend: (St
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         ),
-        containerColor = Color.White,
+        containerColor = LocalAppColors.current.surface,
         dragHandle = null,
     ) {
         Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { SheetHandle() }
-            Text(stringResource(Res.string.add_friend), color = AppColors.text, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+            Text(stringResource(Res.string.add_friend), color = LocalAppColors.current.text, fontWeight = FontWeight.Bold, fontSize = 22.sp)
             Text(
                 stringResource(Res.string.add_friend_hint),
                 modifier = Modifier.padding(top = 8.dp, bottom = 20.dp),
-                color = AppColors.muted,
+                color = LocalAppColors.current.muted,
                 fontSize = 14.sp,
             )
             TextField(
@@ -177,7 +175,7 @@ internal fun AddFriendSheet(sending: Boolean, onDismiss: () -> Unit, onSend: (St
                 onValueChange = { login = it },
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text(stringResource(Res.string.friend_login)) },
-                leadingIcon = { Icon(AppIcons.alternateEmail, contentDescription = null, tint = AppColors.slate400) },
+                leadingIcon = { Icon(AppIcons.alternateEmail, contentDescription = null, tint = LocalAppColors.current.slate400) },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 colors = appTextFieldColors(),

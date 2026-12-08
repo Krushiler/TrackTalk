@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
@@ -24,7 +23,7 @@ import tracktalk.app.shared.generated.resources.app_outdated_body
 import tracktalk.app.shared.generated.resources.app_outdated_title
 import tracktalk.app.shared.generated.resources.download_update
 import top.krushiler.tracktalk.platform.openExternalUrl
-import top.krushiler.tracktalk.presentation.theme.AppColors
+import top.krushiler.tracktalk.presentation.theme.LocalAppColors
 import top.krushiler.tracktalk.presentation.theme.AppIcons
 import top.krushiler.tracktalk.presentation.theme.GradientButton
 import top.krushiler.tracktalk.presentation.theme.LocalDownloadUrl
@@ -35,7 +34,7 @@ fun AppOutdatedScreen() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppColors.loginGradient)
+            .background(LocalAppColors.current.loginGradient)
             .padding(horizontal = 28.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -45,10 +44,10 @@ fun AppOutdatedScreen() {
                 .size(80.dp)
                 .shadow(16.dp, RoundedCornerShape(24.dp))
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color.White),
+                .background(LocalAppColors.current.surface),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(AppIcons.systemUpdate, contentDescription = null, tint = AppColors.primary, modifier = Modifier.size(40.dp))
+            Icon(AppIcons.systemUpdate, contentDescription = null, tint = LocalAppColors.current.primary, modifier = Modifier.size(40.dp))
         }
         Text(
             text = stringResource(Res.string.app_outdated_title),
@@ -59,7 +58,7 @@ fun AppOutdatedScreen() {
         Text(
             text = stringResource(Res.string.app_outdated_body),
             modifier = Modifier.padding(top = 12.dp, bottom = 40.dp),
-            color = AppColors.muted,
+            color = LocalAppColors.current.muted,
             textAlign = TextAlign.Center,
         )
         GradientButton(

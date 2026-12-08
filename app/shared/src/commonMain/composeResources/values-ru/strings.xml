@@ -138,6 +138,10 @@
     <string name="location_history_until_now">%1$s – сейчас</string>
     <string name="location_history_range_label">%1$s – %2$s</string>
     <string name="say_hello_to">Напишите %1$s</string>
+    <string name="appearance">Оформление</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="theme_system">Как в системе</string>
     <plurals name="friends_on_map">
         <item quantity="zero">Нет друзей на карте</item>
         <item quantity="one">%1$d друг на карте</item>

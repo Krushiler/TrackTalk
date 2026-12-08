@@ -28,7 +28,7 @@ import androidx.compose.foundation.layout.offset
 import io.ktor.client.HttpClient
 import org.koin.compose.koinInject
 import top.krushiler.tracktalk.di.legacyAvatarHttp
-import top.krushiler.tracktalk.presentation.theme.AppColors
+import top.krushiler.tracktalk.presentation.theme.LocalAppColors
 
 @Composable
 fun AppAvatar(
@@ -39,11 +39,12 @@ fun AppAvatar(
     imageUrl: String? = null,
     online: Boolean? = null,
     live: Boolean = false,
+    showStatusBadge: Boolean = true,
 ) {
     val ring = when {
-        live -> AppColors.live
-        online == true -> AppColors.online
-        else -> AppColors.slate300
+        live -> LocalAppColors.current.live
+        online == true -> LocalAppColors.current.online
+        else -> LocalAppColors.current.slate300
     }
     Box(modifier.size(size)) {
         Box(
@@ -78,14 +79,14 @@ fun AppAvatar(
                 )
             }
         }
-        if (live) {
+        if (showStatusBadge && live) {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .offset(1.dp, 1.dp)
                     .size(size * 0.28f)
-                    .border(2.dp, Color.White, CircleShape)
-                    .background(AppColors.live, CircleShape),
+                    .border(2.dp, LocalAppColors.current.surface, CircleShape)
+                    .background(LocalAppColors.current.live, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -94,13 +95,13 @@ fun AppAvatar(
                         .background(Color.White, CircleShape),
                 )
             }
-        } else if (online == true) {
+        } else if (showStatusBadge && online == true) {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .size(size * 0.26f)
-                    .border(2.dp, Color.White, CircleShape)
-                    .background(AppColors.online, CircleShape),
+                    .border(2.dp, LocalAppColors.current.surface, CircleShape)
+                    .background(LocalAppColors.current.online, CircleShape),
             )
         }
     }

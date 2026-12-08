@@ -1,9 +1,13 @@
 package top.krushiler.tracktalk.presentation.widgets
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -22,6 +26,13 @@ fun FriendPin(
 ) {
     val user = friend.user
     val name = personName(user.username, user.login).ifEmpty { "?" }
+    val scale by animateFloatAsState(
+        targetValue = if (selected) 1.12f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+    )
     AppAvatar(
         initials = initialsOf(name),
         color = avatarColor(user.id),
@@ -29,7 +40,6 @@ fun FriendPin(
         size = 44.dp,
         modifier = modifier
             .graphicsLayer {
-                val scale = if (selected) 1.12f else 1f
                 scaleX = scale
                 scaleY = scale
             }

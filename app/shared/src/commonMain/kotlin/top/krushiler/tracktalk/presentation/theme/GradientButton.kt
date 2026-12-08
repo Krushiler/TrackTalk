@@ -37,11 +37,11 @@ fun GradientButton(
             .shadow(
                 elevation = 8.dp,
                 shape = shape,
-                ambientColor = AppColors.primary.copy(alpha = 0.3f),
-                spotColor = AppColors.primary.copy(alpha = 0.3f),
+                ambientColor = LocalAppColors.current.primary.copy(alpha = 0.3f),
+                spotColor = LocalAppColors.current.primary.copy(alpha = 0.3f),
             )
             .clip(shape)
-            .background(AppColors.primaryGradient)
+            .background(LocalAppColors.current.primaryGradient)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = LocalIndication.current,

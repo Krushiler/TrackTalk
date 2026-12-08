@@ -138,6 +138,10 @@
     <string name="location_history_until_now">%1$s – now</string>
     <string name="location_history_range_label">%1$s – %2$s</string>
     <string name="say_hello_to">Say hello to %1$s</string>
+    <string name="appearance">Appearance</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">System</string>
     <plurals name="friends_on_map">
         <item quantity="zero">No friends on the map</item>
         <item quantity="one">%1$d friend on the map</item>

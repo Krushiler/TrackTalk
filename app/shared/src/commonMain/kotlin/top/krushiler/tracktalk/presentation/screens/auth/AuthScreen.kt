@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -65,7 +66,7 @@ import tracktalk.app.shared.generated.resources.coming_soon
 import tracktalk.app.shared.generated.resources.download_app
 import top.krushiler.tracktalk.platform.isWebTarget
 import top.krushiler.tracktalk.platform.openExternalUrl
-import top.krushiler.tracktalk.presentation.theme.AppColors
+import top.krushiler.tracktalk.presentation.theme.LocalAppColors
 import top.krushiler.tracktalk.presentation.theme.AppIcons
 import top.krushiler.tracktalk.presentation.theme.GradientButton
 import top.krushiler.tracktalk.presentation.theme.LocalDownloadUrl
@@ -105,11 +106,12 @@ fun AuthScreen(
     val snackbar = remember { SnackbarHostState() }
     val comingSoon = stringResource(Res.string.coming_soon)
     val downloadUrl = LocalDownloadUrl.current
-    Box(Modifier.fillMaxSize().background(AppColors.loginGradient)) {
+    Box(Modifier.fillMaxSize().background(LocalAppColors.current.loginGradient)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -122,8 +124,8 @@ fun AuthScreen(
                     },
                     modifier = Modifier.align(Alignment.Start),
                 ) {
-                    Icon(AppIcons.chevronLeft, contentDescription = null, tint = AppColors.primary)
-                    Text(stringResource(Res.string.back), color = AppColors.primary)
+                    Icon(AppIcons.chevronLeft, contentDescription = null, tint = LocalAppColors.current.primary)
+                    Text(stringResource(Res.string.back), color = LocalAppColors.current.primary)
                 }
             } else {
                 Spacer(Modifier.height(48.dp))
@@ -134,7 +136,7 @@ fun AuthScreen(
                     .size(72.dp)
                     .shadow(16.dp, RoundedCornerShape(22.dp))
                     .clip(RoundedCornerShape(22.dp))
-                    .background(AppColors.primaryGradient),
+                    .background(LocalAppColors.current.primaryGradient),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(AppIcons.locationOn, contentDescription = null, tint = Color.White, modifier = Modifier.size(34.dp))
@@ -200,7 +202,7 @@ fun AuthScreen(
                                 Icon(
                                     if (passwordVisible) AppIcons.visibilityOff else AppIcons.visibility,
                                     contentDescription = null,
-                                    tint = AppColors.slate400,
+                                    tint = LocalAppColors.current.slate400,
                                 )
                             }
                         },
@@ -208,7 +210,7 @@ fun AuthScreen(
                 }
                 if (mode == AuthMode.Login) {
                     TextButton(onClick = { mode = AuthMode.Forgot }, modifier = Modifier.align(Alignment.End)) {
-                        Text(stringResource(Res.string.auth_forgot_password), color = AppColors.primary)
+                        Text(stringResource(Res.string.auth_forgot_password), color = LocalAppColors.current.primary)
                     }
                 } else {
                     Spacer(Modifier.height(18.dp))
@@ -239,11 +241,11 @@ fun AuthScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        Icon(AppIcons.download, contentDescription = null, tint = AppColors.primary, modifier = Modifier.size(18.dp))
+                        Icon(AppIcons.download, contentDescription = null, tint = LocalAppColors.current.primary, modifier = Modifier.size(18.dp))
                         Text(
                             stringResource(Res.string.download_app),
                             modifier = Modifier.padding(start = 8.dp),
-                            color = AppColors.primary,
+                            color = LocalAppColors.current.primary,
                         )
                     }
                 }

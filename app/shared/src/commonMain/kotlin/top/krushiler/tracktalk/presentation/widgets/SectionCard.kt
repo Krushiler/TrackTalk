@@ -1,7 +1,6 @@
 package top.krushiler.tracktalk.presentation.widgets
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import top.krushiler.tracktalk.presentation.theme.AppColors
+import top.krushiler.tracktalk.presentation.theme.LocalAppColors
 import top.krushiler.tracktalk.presentation.theme.AppIcons
 
 @Composable
@@ -35,7 +34,7 @@ fun SectionCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(AppColors.surface),
+            .background(LocalAppColors.current.surface),
     ) {
         content()
     }
@@ -56,7 +55,7 @@ fun SectionHeader(
         Text(
             text = title.uppercase(),
             modifier = Modifier.weight(1f),
-            color = AppColors.slate400,
+            color = LocalAppColors.current.slate400,
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp,
             letterSpacing = 0.8.sp,
@@ -66,9 +65,9 @@ fun SectionHeader(
                 text = count.toString(),
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(AppColors.hairline)
+                    .background(LocalAppColors.current.hairline)
                     .padding(horizontal = 8.dp, vertical = 2.dp),
-                color = AppColors.muted,
+                color = LocalAppColors.current.muted,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 12.sp,
             )
@@ -85,12 +84,12 @@ fun MenuRow(
     trailing: @Composable (() -> Unit)? = null,
     value: String? = null,
 ) {
-    val iconColor = if (danger) AppColors.danger else AppColors.muted
-    val labelColor = if (danger) AppColors.danger else AppColors.text
+    val iconColor = if (danger) LocalAppColors.current.danger else LocalAppColors.current.muted
+    val labelColor = if (danger) LocalAppColors.current.danger else LocalAppColors.current.text
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = onClick != null, onClick = { onClick?.invoke() })
+            .roundedClickable(enabled = onClick != null, onClick = { onClick?.invoke() })
             .padding(horizontal = 20.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -98,7 +97,7 @@ fun MenuRow(
             modifier = Modifier
                 .size(36.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(if (danger) AppColors.dangerSoft else AppColors.hairline),
+                .background(if (danger) LocalAppColors.current.dangerSoft else LocalAppColors.current.hairline),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(18.dp))
@@ -115,13 +114,13 @@ fun MenuRow(
         when {
             trailing != null -> trailing()
             value != null -> {
-                Text(value, color = AppColors.slate400, fontSize = 14.sp)
-                Icon(AppIcons.chevronRight, contentDescription = null, tint = AppColors.slate300, modifier = Modifier.size(18.dp))
+                Text(value, color = LocalAppColors.current.slate400, fontSize = 14.sp)
+                Icon(AppIcons.chevronRight, contentDescription = null, tint = LocalAppColors.current.slate300, modifier = Modifier.size(18.dp))
             }
             !danger -> Icon(
                 AppIcons.chevronRight,
                 contentDescription = null,
-                tint = AppColors.slate300,
+                tint = LocalAppColors.current.slate300,
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -133,7 +132,7 @@ fun HairlineDivider(startIndent: androidx.compose.ui.unit.Dp = 70.dp) {
     HorizontalDivider(
         modifier = Modifier.padding(start = startIndent),
         thickness = 1.dp,
-        color = AppColors.hairline,
+        color = LocalAppColors.current.hairline,
     )
 }
 
@@ -144,9 +143,9 @@ fun EmptyHint(label: String, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(AppColors.surface)
+            .background(LocalAppColors.current.surface)
             .padding(horizontal = 16.dp, vertical = 20.dp),
-        color = AppColors.muted,
+        color = LocalAppColors.current.muted,
         fontSize = 13.sp,
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
     )
@@ -159,7 +158,7 @@ fun SheetHandle() {
             .padding(top = 12.dp, bottom = 8.dp)
             .size(width = 40.dp, height = 4.dp)
             .clip(RoundedCornerShape(999.dp))
-            .background(AppColors.slate300),
+            .background(LocalAppColors.current.slate300),
     )
 }
 
@@ -174,7 +173,7 @@ fun ScreenHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(AppColors.surface)
+            .background(LocalAppColors.current.surface)
             .padding(contentPadding),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {

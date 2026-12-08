@@ -8,6 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.value.LineCap
@@ -19,7 +20,10 @@ import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.map.CameraConstraints
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
+import org.maplibre.compose.overlay.ExpandingAttributionButton
+import org.maplibre.compose.overlay.LocalViewportInsets
 import org.maplibre.compose.overlay.MapOverlay as LibraryMapOverlay
+import org.maplibre.compose.overlay.MaplibreLogo
 import org.maplibre.compose.overlay.include
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
@@ -30,9 +34,10 @@ import org.maplibre.spatialk.geojson.LineString
 import org.maplibre.spatialk.geojson.Point
 import org.maplibre.spatialk.geojson.Position
 import top.krushiler.tracktalk.geo.GeoPoint
-import top.krushiler.tracktalk.presentation.theme.AppColors
+import top.krushiler.tracktalk.presentation.theme.LocalAppColors
 
 private val StreetStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/liberty")
+private val DarkStreetStyle = BaseStyle.Uri("https://tiles.openfreemap.org/styles/dark")
 
 private val SatelliteStyle = BaseStyle.Json(
     """
@@ -66,14 +71,21 @@ actual fun TrackMap(
     onCameraChange: (MapCamera) -> Unit,
     modifier: Modifier,
     satellite: Boolean,
+    dark: Boolean,
     markers: List<MapMarker>,
     overlay: MapOverlay,
     move: Int,
+    motion: CameraMotion,
     onMapClick: ((GeoPoint) -> Unit)?,
+    headerContent: (@Composable () -> Unit)?,
     markerContent: @Composable (MapMarker) -> Unit,
 ) {
     val state = rememberMapState(
-        baseStyle = if (satellite) SatelliteStyle else StreetStyle,
+        baseStyle = when {
+            satellite -> SatelliteStyle
+            dark -> DarkStreetStyle
+            else -> StreetStyle
+        },
         initialCameraPosition = CameraPosition(
             center = Position(longitude = camera.longitude, latitude = camera.latitude),
             zoom = camera.zoom,
@@ -95,7 +107,7 @@ actual fun TrackMap(
             LineLayer(
                 id = "route",
                 source = source,
-                color = const(AppColors.primary.copy(alpha = 0.85f)),
+                color = const(LocalAppColors.current.primary.copy(alpha = 0.85f)),
                 width = const(4.dp),
                 cap = const(LineCap.Round),
                 join = const(LineJoin.Round),
@@ -108,7 +120,7 @@ actual fun TrackMap(
                 source = source,
                 radius = const(6.dp),
                 color = const(Color.White),
-                strokeColor = const(AppColors.primary),
+                strokeColor = const(LocalAppColors.current.primary),
                 strokeWidth = const(2.dp),
             )
         }
@@ -118,7 +130,7 @@ actual fun TrackMap(
                 id = "history-selected",
                 source = source,
                 radius = const(8.dp),
-                color = const(AppColors.primary),
+                color = const(LocalAppColors.current.primary),
                 strokeColor = const(Color.White),
                 strokeWidth = const(2.dp),
             )
@@ -129,26 +141,31 @@ actual fun TrackMap(
                 id = "self-halo",
                 source = source,
                 radius = const(18.dp),
-                color = const(AppColors.primary.copy(alpha = 0.18f)),
+                color = const(LocalAppColors.current.primary.copy(alpha = 0.18f)),
                 strokeWidth = const(0.dp),
             )
             CircleLayer(
                 id = "self-dot",
                 source = source,
                 radius = const(8.dp),
-                color = const(AppColors.primary),
+                color = const(LocalAppColors.current.primary),
                 strokeColor = const(Color.White),
                 strokeWidth = const(3.dp),
             )
         }
     }
     LaunchedEffect(move) {
-        state.setCameraPosition(
-            CameraPosition(
-                center = Position(longitude = camera.longitude, latitude = camera.latitude),
-                zoom = camera.zoom,
-            ),
+        val target = CameraPosition(
+            center = Position(longitude = camera.longitude, latitude = camera.latitude),
+            zoom = camera.zoom,
         )
+        when (motion) {
+            CameraMotion.Jump -> state.setCameraPosition(target)
+            CameraMotion.Ease -> state.animateCamera(target.toCameraUpdate(), CameraAnimation.Ease.Standard)
+            CameraMotion.Fly -> state.animateCamera(target.toCameraUpdate(), CameraAnimation.Fly {
+                speed = CameraAnimation.Fly.DefaultSpeed * 2
+            })
+        }
     }
     val rendered = state.cameraPosition
     LaunchedEffect(rendered.center.longitude, rendered.center.latitude, rendered.zoom) {
@@ -186,7 +203,9 @@ actual fun TrackMap(
             }
         },
         overlay = {
-            include(LibraryMapOverlay.AttributionOnly)
+            if (headerContent == null) {
+                include(LibraryMapOverlay.AttributionOnly)
+            }
             markers.forEach { marker ->
                 Box(
                     Modifier
@@ -196,6 +215,14 @@ actual fun TrackMap(
                 ) {
                     markerContent(marker)
                 }
+            }
+            if (headerContent != null) {
+                MapHeader(
+                    viewportInsets = LocalViewportInsets.current,
+                    logo = { MaplibreLogo() },
+                    attribution = { ExpandingAttributionButton() },
+                    content = headerContent,
+                )
             }
         },
     )

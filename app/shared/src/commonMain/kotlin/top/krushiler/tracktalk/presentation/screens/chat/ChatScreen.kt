@@ -50,7 +50,7 @@ import top.krushiler.tracktalk.model.ChatMessage
 import top.krushiler.tracktalk.platform.formatLocalTime
 import top.krushiler.tracktalk.presentation.LoadState
 import top.krushiler.tracktalk.presentation.navigation.PersonRef
-import top.krushiler.tracktalk.presentation.theme.AppColors
+import top.krushiler.tracktalk.presentation.theme.LocalAppColors
 import top.krushiler.tracktalk.presentation.theme.AppIcons
 import top.krushiler.tracktalk.presentation.util.avatarColor
 import top.krushiler.tracktalk.presentation.util.displayName
@@ -91,37 +91,37 @@ fun ChatScreen(
     }
     val name = displayName(state.person.username, state.person.login, state.person.userId)
     var draft by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().background(AppColors.canvas)) {
+    Column(Modifier.fillMaxSize().background(LocalAppColors.current.canvas)) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .background(AppColors.surface)
+                .background(LocalAppColors.current.surface)
                 .statusBarsPadding()
                 .padding(start = 4.dp, end = 20.dp, top = 8.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(AppIcons.chevronLeft, contentDescription = stringResource(Res.string.back), tint = AppColors.primary, modifier = Modifier.size(40.dp).clickable(onClick = onBack).padding(6.dp))
+            Icon(AppIcons.chevronLeft, contentDescription = stringResource(Res.string.back), tint = LocalAppColors.current.primary, modifier = Modifier.size(40.dp).clickable(onClick = onBack).padding(6.dp))
             AppAvatar(initials = initialsOf(name), color = avatarColor(state.person.userId), imageUrl = state.person.avatarUrl, size = 40.dp)
             Column(Modifier.padding(start = 12.dp)) {
-                Text(name, color = AppColors.text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(name, color = LocalAppColors.current.text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 val login = state.person.login
                 if (login.isNotBlank() && login != name) {
-                    Text("@$login", color = AppColors.muted, fontSize = 12.sp)
+                    Text("@$login", color = LocalAppColors.current.muted, fontSize = 12.sp)
                 }
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (val messages = state.messages) {
-                LoadState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = AppColors.primary)
+                LoadState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = LocalAppColors.current.primary)
                 is LoadState.Failed -> Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(messages.message, color = AppColors.muted)
+                    Text(messages.message, color = LocalAppColors.current.muted)
                     TextButton(onClick = onRetry) { Text(stringResource(Res.string.retry)) }
                 }
                 is LoadState.Ready -> if (messages.value.isEmpty()) {
                     Text(
                         stringResource(Res.string.say_hello_to, name),
                         modifier = Modifier.align(Alignment.Center),
-                        color = AppColors.muted,
+                        color = LocalAppColors.current.muted,
                     )
                 } else {
                     MessageList(messages.value, state.person.userId, state.isLoadingMore, onLoadMore)
@@ -167,7 +167,7 @@ private fun MessageList(
         if (loadingMore) {
             item {
                 Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = AppColors.primary)
+                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = LocalAppColors.current.primary)
                 }
             }
         }
@@ -191,15 +191,15 @@ private fun Bubble(message: ChatMessage, incoming: Boolean) {
         Column(
             modifier = Modifier
                 .widthIn(max = 280.dp)
-                .background(if (incoming) Color.White else AppColors.primary, shape)
-                .then(if (incoming) Modifier.border(1.dp, AppColors.border, shape) else Modifier)
+                .background(if (incoming) Color.White else LocalAppColors.current.primary, shape)
+                .then(if (incoming) Modifier.border(1.dp, LocalAppColors.current.border, shape) else Modifier)
                 .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 8.dp),
         ) {
-            Text(message.body, color = if (incoming) AppColors.text else Color.White, fontSize = 15.sp)
+            Text(message.body, color = if (incoming) LocalAppColors.current.text else Color.White, fontSize = 15.sp)
             Text(
                 formatLocalTime(message.createdAt.toEpochMilliseconds()),
                 modifier = Modifier.align(Alignment.End).padding(top = 4.dp),
-                color = if (incoming) AppColors.slate400 else Color.White.copy(alpha = 0.7f),
+                color = if (incoming) LocalAppColors.current.slate400 else Color.White.copy(alpha = 0.7f),
                 fontSize = 11.sp,
             )
         }
@@ -211,7 +211,7 @@ private fun Composer(value: String, sending: Boolean, onValue: (String) -> Unit,
     Row(
         Modifier
             .fillMaxWidth()
-            .background(AppColors.surface)
+            .background(LocalAppColors.current.surface)
             .navigationBarsPadding()
             .imePadding()
             .padding(12.dp),
@@ -222,17 +222,17 @@ private fun Composer(value: String, sending: Boolean, onValue: (String) -> Unit,
             onValueChange = onValue,
             modifier = Modifier
                 .weight(1f)
-                .background(AppColors.inputFill, RoundedCornerShape(16.dp))
+                .background(LocalAppColors.current.inputFill, RoundedCornerShape(16.dp))
                 .padding(horizontal = 14.dp, vertical = 12.dp),
-            textStyle = androidx.compose.ui.text.TextStyle(color = AppColors.text, fontSize = 15.sp),
-            cursorBrush = SolidColor(AppColors.primary),
+            textStyle = androidx.compose.ui.text.TextStyle(color = LocalAppColors.current.text, fontSize = 15.sp),
+            cursorBrush = SolidColor(LocalAppColors.current.primary),
             maxLines = 4,
         )
         Box(
             Modifier
                 .padding(start = 8.dp)
                 .size(44.dp)
-                .background(AppColors.primary, RoundedCornerShape(14.dp))
+                .background(LocalAppColors.current.primary, RoundedCornerShape(14.dp))
                 .clickable(enabled = value.isNotBlank() && !sending, onClick = onSend),
             contentAlignment = Alignment.Center,
         ) {

@@ -10,11 +10,14 @@ actual fun TrackMap(
     onCameraChange: (MapCamera) -> Unit,
     modifier: Modifier,
     satellite: Boolean,
+    dark: Boolean,
     markers: List<MapMarker>,
     overlay: MapOverlay,
     move: Int,
+    motion: CameraMotion,
     onMapClick: ((GeoPoint) -> Unit)?,
+    headerContent: (@Composable () -> Unit)?,
     markerContent: @Composable (MapMarker) -> Unit,
 ) {
-    MapUnavailable(modifier)
+    MapUnavailable(modifier, headerContent)
 }

@@ -20,7 +20,7 @@ import tracktalk.app.shared.generated.resources.location_needed_body
 import tracktalk.app.shared.generated.resources.location_needed_title
 import tracktalk.app.shared.generated.resources.open_settings
 import top.krushiler.tracktalk.platform.LocationAccess
-import top.krushiler.tracktalk.presentation.theme.AppColors
+import top.krushiler.tracktalk.presentation.theme.LocalAppColors
 import top.krushiler.tracktalk.presentation.theme.GradientButton
 
 @Composable
@@ -36,12 +36,12 @@ fun LocationPermissionCard(
             .padding(24.dp)
             .shadow(16.dp, RoundedCornerShape(24.dp))
             .clip(RoundedCornerShape(24.dp))
-            .background(AppColors.surface)
+            .background(LocalAppColors.current.surface)
             .padding(24.dp),
     ) {
         Text(
             text = stringResource(Res.string.location_needed_title),
-            color = AppColors.text,
+            color = LocalAppColors.current.text,
             fontWeight = FontWeight.Bold,
             fontSize = 22.sp,
             textAlign = TextAlign.Center,
@@ -49,7 +49,7 @@ fun LocationPermissionCard(
         )
         Text(
             text = stringResource(Res.string.location_needed_body),
-            color = AppColors.muted,
+            color = LocalAppColors.current.muted,
             fontSize = 15.sp,
             textAlign = TextAlign.Center,
             modifier = Modifier

@@ -1,5 +1,11 @@
 package top.krushiler.tracktalk.presentation.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -87,6 +93,24 @@ private fun SessionNavHost(signedIn: Boolean) {
         ),
         backStack = backStack,
         onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
+        transitionSpec = {
+            slideInHorizontally(
+                initialOffsetX = { it },
+                animationSpec = tween(300),
+            ) togetherWith ExitTransition.KeepUntilTransitionsFinished
+        },
+        popTransitionSpec = {
+            EnterTransition.None togetherWith slideOutHorizontally(
+                targetOffsetX = { it },
+                animationSpec = tween(300),
+            )
+        },
+        predictivePopTransitionSpec = { _ ->
+            EnterTransition.None togetherWith slideOutHorizontally(
+                targetOffsetX = { it },
+                animationSpec = tween(300),
+            )
+        },
         entryProvider = entryProvider {
             entry<AppDestination.Auth> {
                 AuthRoute(
@@ -113,7 +137,9 @@ private fun SessionNavHost(signedIn: Boolean) {
                 ChatRoute(person = destination.person, onBack = { backStack.removeLastOrNull() })
             }
             entry<AppDestination.LocationHistory> { destination ->
-                LocationHistoryRoute(person = destination.person, onBack = { backStack.removeLastOrNull() })
+                LocationHistoryRoute(
+                    person = destination.person,
+                    onBack = { backStack.removeLastOrNull() })
             }
             entry<AppDestination.AppOutdated> {
                 AppOutdatedScreen()
@@ -127,9 +153,9 @@ private fun List<NavKey>.matchesSession(signedIn: Boolean): Boolean {
     return if (signedIn) {
         any {
             it is AppDestination.Home ||
-                it is AppDestination.AddFriend ||
-                it is AppDestination.Chat ||
-                it is AppDestination.LocationHistory
+                    it is AppDestination.AddFriend ||
+                    it is AppDestination.Chat ||
+                    it is AppDestination.LocationHistory
         }
     } else {
         isNotEmpty() && all { it is AppDestination.Auth }

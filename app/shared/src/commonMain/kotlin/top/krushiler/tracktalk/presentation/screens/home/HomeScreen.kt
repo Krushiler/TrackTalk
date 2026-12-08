@@ -1,6 +1,8 @@
 package top.krushiler.tracktalk.presentation.screens.home
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -10,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -45,20 +46,26 @@ fun HomeRoute(
     }
     val sync by locationSync.uiState.collectAsState()
     var tab by rememberSaveable { mutableStateOf(HomeTab.Map) }
-    Box(Modifier.fillMaxSize()) {
-        when (tab) {
-            HomeTab.Map -> MapRoute(locationSync = locationSync, onOpenHistory = onOpenHistory)
-            HomeTab.Friends -> FriendsRoute(
-                onOpenChat = onOpenChat,
-                onOpenHistory = onOpenHistory,
-                onAddFriend = onAddFriend,
-            )
-            HomeTab.Profile -> ProfileRoute(sharing = sync, onLoggedOut = onLogout)
+    Column(Modifier.fillMaxSize()) {
+        Crossfade(
+            targetState = tab,
+            modifier = Modifier.weight(1f).fillMaxSize(),
+            animationSpec = tween(durationMillis = 220),
+            label = "Home tab",
+        ) { visibleTab ->
+            when (visibleTab) {
+                HomeTab.Map -> MapRoute(locationSync = locationSync, onOpenHistory = onOpenHistory)
+                HomeTab.Friends -> FriendsRoute(
+                    onOpenChat = onOpenChat,
+                    onOpenHistory = onOpenHistory,
+                    onAddFriend = onAddFriend,
+                )
+                HomeTab.Profile -> ProfileRoute(sharing = sync, onLoggedOut = onLogout)
+            }
         }
         AppBottomNav(
             selected = tab,
             onSelect = { tab = it },
-            modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
 }
