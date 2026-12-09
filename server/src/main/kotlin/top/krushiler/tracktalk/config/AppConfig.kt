@@ -12,6 +12,7 @@ data class AppConfig(
     val bcryptCost: Int = 12,
     val databaseUrl: String? = null,
     val avatarStorage: S3AvatarConfig? = null,
+    val chatStorageBucket: String = "tracktalk-chat",
 ) {
     companion object {
         fun fromEnvironment(): AppConfig {
@@ -31,6 +32,7 @@ data class AppConfig(
                 bcryptCost = env(dotenv, "BCRYPT_COST")?.toIntOrNull()?.coerceIn(4, 31) ?: 12,
                 databaseUrl = databaseUrl,
                 avatarStorage = S3AvatarConfig.fromEnvironment(dotenv, required = databaseUrl != null),
+                chatStorageBucket = env(dotenv, "S3_CHAT_BUCKET") ?: "tracktalk-chat",
             )
         }
     }

@@ -5,6 +5,7 @@ import io.ktor.server.application.install
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import kotlinx.coroutines.launch
+import org.koin.core.module.Module
 import org.koin.ktor.ext.inject
 import org.koin.ktor.plugin.Koin
 import org.koin.logger.slf4jLogger
@@ -26,10 +27,12 @@ fun main() {
     }.start(wait = true)
 }
 
-fun Application.module(config: AppConfig = AppConfig.fromEnvironment()) {
+fun Application.module(config: AppConfig = AppConfig.fromEnvironment()) = module(config, emptyList())
+
+internal fun Application.module(config: AppConfig, overrides: List<Module>) {
     install(Koin) {
         slf4jLogger()
-        modules(serverModules(config))
+        modules(serverModules(config) + overrides)
     }
     val realtimeHandler by inject<RealtimeHandler>()
     launch { realtimeHandler.start() }

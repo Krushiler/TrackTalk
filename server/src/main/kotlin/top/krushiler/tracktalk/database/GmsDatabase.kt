@@ -86,7 +86,8 @@ private fun postgresTarget(raw: String): JdbcTarget {
 
 private fun String.decode(): String = URLDecoder.decode(this, StandardCharsets.UTF_8)
 
-private fun statements(postgres: Boolean): List<String> = if (postgres) postgresStatements else h2Statements
+private fun statements(postgres: Boolean): List<String> =
+    (if (postgres) postgresStatements else h2Statements) + chatAttachmentStatements
 
 private val postgresStatements = listOf(
     """
@@ -224,6 +225,24 @@ private val h2Statements = listOf(
         recipient_id INTEGER NOT NULL,
         body VARCHAR(4000) NOT NULL,
         created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+    """.trimIndent(),
+)
+
+private val chatAttachmentStatements = listOf(
+    "ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS message_type VARCHAR(16) NOT NULL DEFAULT 'text'",
+    "ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS client_message_id VARCHAR(36)",
+    "ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS request_hash VARCHAR(64)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS uq_chat_messages_sender_client_id ON chat_messages (sender_id, client_message_id)",
+    """
+    CREATE TABLE IF NOT EXISTS chat_message_attachments (
+        message_id INTEGER NOT NULL REFERENCES chat_messages (id) ON DELETE CASCADE,
+        attachment_position INTEGER NOT NULL,
+        filename VARCHAR(255) NOT NULL,
+        content_type VARCHAR(127) NOT NULL,
+        size_bytes BIGINT NOT NULL,
+        storage_key VARCHAR(64) NOT NULL,
+        PRIMARY KEY (message_id, attachment_position)
     )
     """.trimIndent(),
 )

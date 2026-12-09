@@ -18,7 +18,9 @@ internal fun Application.configureCors() {
         allowHeader(HttpHeaders.Authorization)
         allowHeader(HttpHeaders.ContentType)
         allowHeader(HttpHeaders.Accept)
+        allowHeader(HttpHeaders.Range)
         allowHeader(APP_BUILD_HEADER)
+        exposeHeader(HttpHeaders.ContentRange)
         allowNonSimpleContentTypes = true
     }
 }

@@ -35,6 +35,10 @@ For local web sign-in, start `./gradlew :server:run` alongside either web task. 
 
 For local chat testing, set `TRACKTALK_API_BASE_URL` in the iOS Xcode scheme to point at a reachable HTTPS TrackTalk API. Web uses its serving origin for API and WebSocket requests. Serve the Web build and API behind the same origin, using HTTPS or localhost for microphone access.
 
+The production server stores chat attachments in the private `S3_CHAT_BUCKET` bucket. Give the configured S3 credentials read, write, and delete access to that bucket, and allow a 51 MiB request body through the reverse proxy for chat uploads. Deploy the server with the updated database schema before rolling out the clients.
+
+Voice messages are stored as AAC audio in M4A files. The server image includes FFmpeg and FFprobe to validate voice uploads and convert browser recordings when needed. For a server run directly on your machine, install both tools and make them available on `PATH`.
+
 ### Android APK downloads from Web
 
 1. Build the signed APK for the production backend with `./gradlew :app:androidApp:assembleBackendRelease`. The output is under `app/androidApp/build/outputs/apk/backend/release/`.

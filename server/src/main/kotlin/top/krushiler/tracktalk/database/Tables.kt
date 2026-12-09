@@ -69,9 +69,23 @@ internal object ChatMessages : Table("chat_messages") {
     val senderId = integer("sender_id")
     val recipientId = integer("recipient_id")
     val body = varchar("body", 4000)
+    val type = varchar("message_type", 16)
+    val clientMessageId = varchar("client_message_id", 36).nullable()
+    val requestHash = varchar("request_hash", 64).nullable()
     val createdAt = timestampWithTimeZone("created_at")
 
     override val primaryKey = PrimaryKey(id)
+}
+
+internal object ChatMessageAttachments : Table("chat_message_attachments") {
+    val messageId = integer("message_id")
+    val position = integer("attachment_position")
+    val filename = varchar("filename", 255)
+    val contentType = varchar("content_type", 127)
+    val size = long("size_bytes")
+    val storageKey = varchar("storage_key", 64)
+
+    override val primaryKey = PrimaryKey(messageId, position)
 }
 
 private fun Table.friendshipStatus(): Column<FriendshipStatus> = customEnumeration(

@@ -17,6 +17,8 @@ import top.krushiler.tracktalk.dto.LoginResponse
 import top.krushiler.tracktalk.dto.RefreshRequest
 import top.krushiler.tracktalk.dto.UsernameUpdate
 import top.krushiler.tracktalk.model.ChatMessage
+import top.krushiler.tracktalk.model.ChatAttachment
+import top.krushiler.tracktalk.model.ChatMessageType
 import top.krushiler.tracktalk.model.Friend
 import top.krushiler.tracktalk.model.Friendship
 import top.krushiler.tracktalk.model.FriendshipStatus
@@ -121,11 +123,35 @@ class GmsContractTest {
         assertEquals(3, message.id)
         assertEquals(Instant.parse("2024-05-01T10:15:30Z"), message.createdAt)
         assertNull(message.sender)
+        assertEquals(ChatMessageType.Text, message.type)
+        assertTrue(message.attachments.isEmpty())
 
         val withSender = message.copy(
             sender = User(id = 1, login = "ada", username = "ada"),
         )
         assertEquals(withSender, GmsJson.decodeFromString<ChatMessage>(GmsJson.encodeToString(withSender)))
+    }
+
+    @Test
+    fun chatMediaKeepsItsCaptionAndOrderedAttachmentMetadata() {
+        val message = ChatMessage(
+            id = 4,
+            senderId = 1,
+            recipientId = 2,
+            body = "Trip photos",
+            createdAt = Instant.parse("2024-05-01T10:15:30Z"),
+            type = ChatMessageType.Image,
+            attachments = listOf(
+                ChatAttachment(0, "first.png", "image/png", 1024),
+                ChatAttachment(1, "second.jpg", "image/jpeg", 2048),
+            ),
+        )
+
+        val encoded = GmsJson.encodeToString(message)
+
+        assertTrue(encoded.contains("\"type\":\"image\""))
+        assertTrue(encoded.contains("\"content_type\":\"image/png\""))
+        assertEquals(message, GmsJson.decodeFromString<ChatMessage>(encoded))
     }
 
     @Test
