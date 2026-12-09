@@ -2,6 +2,7 @@ package top.krushiler.tracktalk
 
 import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.window.ComposeUIViewController
+import platform.Foundation.NSProcessInfo
 
 fun MainViewController() = ComposeUIViewController(
     configure = {
@@ -10,4 +11,7 @@ fun MainViewController() = ComposeUIViewController(
         // by two keyboards until the first character.
         onFocusBehavior = OnFocusBehavior.DoNothing
     },
-) { App() }
+) {
+    val baseUrl = NSProcessInfo.processInfo.environment["TRACKTALK_API_BASE_URL"] as? String
+    App(baseUrl = baseUrl?.takeIf { it.isNotBlank() } ?: "https://api.gms.krushiler.top")
+}

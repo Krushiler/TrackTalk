@@ -31,6 +31,16 @@ Use the run configurations provided by the run widget in your IDE's toolbar. You
 
 Interactive maps on the web require the JS target and WebGL 2. TrackTalk uses MapLibre Compose 0.20.0 for browser maps.
 
+For local web sign-in, start `./gradlew :server:run` alongside either web task. The web development server runs on port `8081` and proxies API and WebSocket requests to `http://127.0.0.1:8080`. Set `TRACKTALK_WEB_API_TARGET` when launching the web task if your API runs at a different origin.
+
+For local chat testing, set `TRACKTALK_API_BASE_URL` in the iOS Xcode scheme to point at a reachable HTTPS TrackTalk API. Web uses its serving origin for API and WebSocket requests. Serve the Web build and API behind the same origin, using HTTPS or localhost for microphone access.
+
+### Android APK downloads from Web
+
+1. Build the signed APK for the production backend with `./gradlew :app:androidApp:assembleBackendRelease`. The output is under `app/androidApp/build/outputs/apk/backend/release/`.
+2. Publish the APK at a public URL. For example, copy it beside the deployed web `index.html` as `tracktalk.apk`. Configure the host to serve it as `application/vnd.android.package-archive` with `Content-Disposition: attachment; filename="TrackTalk.apk"`.
+3. Set the `tracktalk-download-url` meta tag in the deployed `index.html` to `./tracktalk.apk` or to the full HTTPS URL of the APK. The JavaScript and Wasm builds both use this setting for the sign-in and profile download buttons. Leave it empty to hide the buttons.
+
 ### Running tests
 
 Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
@@ -41,12 +51,3 @@ Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
   - Wasm target: `./gradlew :app:shared:wasmJsTest`
   - JS target: `./gradlew :app:shared:jsTest`
 - iOS tests: `./gradlew :app:shared:iosSimulatorArm64Test`
-
----
-
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html),
-[Compose Multiplatform](https://kotlinlang.org/compose-multiplatform/),
-[Kotlin/Wasm](https://kotl.in/wasm/)…
-
-We would appreciate your feedback on Compose/Web and Kotlin/Wasm in the public Slack channel [#compose-web](https://slack-chats.kotlinlang.org/c/compose-web).
-If you face any issues, please report them on [YouTrack](https://youtrack.jetbrains.com/newIssue?project=CMP).
