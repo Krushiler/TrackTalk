@@ -8,5 +8,7 @@
 	<string>Allow location access so friends can find you and you can see them on the map.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Allow location access so friends can find you and you can see them on the map.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Allow microphone access to record voice messages in chats.</string>
 </dict>
 </plist>

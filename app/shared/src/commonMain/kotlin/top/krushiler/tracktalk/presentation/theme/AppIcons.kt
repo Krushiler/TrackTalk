@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AlternateEmail
+import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Check
@@ -29,14 +30,19 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonAddAlt1
 import androidx.compose.material.icons.rounded.PersonOutline
@@ -47,10 +53,13 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.ui.graphics.vector.ImageVector
 
 object AppIcons {
     val search: ImageVector = Icons.Rounded.Search
+    val fullscreen: ImageVector = Icons.Rounded.Fullscreen
+    val fullscreenExit: ImageVector = Icons.Rounded.FullscreenExit
     val close: ImageVector = Icons.Rounded.Close
     val add: ImageVector = Icons.Rounded.Add
     val remove: ImageVector = Icons.Rounded.Remove
@@ -84,6 +93,11 @@ object AppIcons {
     val personAdd: ImageVector = Icons.Rounded.PersonAddAlt1
     val alternateEmail: ImageVector = Icons.Rounded.AlternateEmail
     val send: ImageVector = Icons.AutoMirrored.Rounded.Send
+    val attachFile: ImageVector = Icons.Rounded.AttachFile
+    val microphone: ImageVector = Icons.Rounded.Mic
+    val play: ImageVector = Icons.Rounded.PlayArrow
+    val pause: ImageVector = Icons.Rounded.Pause
+    val video: ImageVector = Icons.Rounded.Videocam
     val chat: ImageVector = Icons.Outlined.ChatBubbleOutline
     val block: ImageVector = Icons.Rounded.Block
     val mail: ImageVector = Icons.Outlined.MailOutline

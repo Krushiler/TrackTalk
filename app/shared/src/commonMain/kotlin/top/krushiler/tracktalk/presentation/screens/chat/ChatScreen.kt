@@ -6,21 +6,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -30,28 +24,37 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Semaphore
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import tracktalk.app.shared.generated.resources.Res
 import tracktalk.app.shared.generated.resources.back
 import tracktalk.app.shared.generated.resources.can_see_your_location
+import tracktalk.app.shared.generated.resources.chat_download_attachment_error
 import tracktalk.app.shared.generated.resources.chat_options
+import tracktalk.app.shared.generated.resources.chat_open_attachment_error
+import tracktalk.app.shared.generated.resources.chat_play_voice_error
 import tracktalk.app.shared.generated.resources.loading
 import tracktalk.app.shared.generated.resources.location_hidden_from_them
 import tracktalk.app.shared.generated.resources.location_history
@@ -59,7 +62,9 @@ import tracktalk.app.shared.generated.resources.retry
 import tracktalk.app.shared.generated.resources.say_hello_to
 import tracktalk.app.shared.generated.resources.share_your_location
 import top.krushiler.tracktalk.model.ChatMessage
+import top.krushiler.tracktalk.model.ChatMessageType
 import top.krushiler.tracktalk.platform.formatLocalTime
+import top.krushiler.tracktalk.platform.rememberChatMedia
 import top.krushiler.tracktalk.presentation.LoadState
 import top.krushiler.tracktalk.presentation.navigation.PersonRef
 import top.krushiler.tracktalk.presentation.theme.LocalAppColors
@@ -73,7 +78,7 @@ import top.krushiler.tracktalk.presentation.util.initialsOf
 import top.krushiler.tracktalk.presentation.widgets.AppAvatar
 
 @Composable
-fun ChatRoute(
+internal fun ChatRoute(
     person: PersonRef,
     onBack: () -> Unit,
     onOpenHistory: () -> Unit,
@@ -82,38 +87,70 @@ fun ChatRoute(
     val state by viewModel.uiState.collectAsState()
     ChatScreen(
         state = state,
+        viewModel = viewModel,
         onBack = onBack,
-        onSend = viewModel::send,
-        onLoadMore = viewModel::loadMore,
-        onRetry = viewModel::refresh,
-        onClearError = viewModel::clearError,
-        onOpenOptions = viewModel::ensureSharing,
-        onToggleShare = viewModel::toggleShare,
         onOpenHistory = onOpenHistory,
     )
 }
 
 @Composable
-fun ChatScreen(
+private fun ChatScreen(
     state: ChatUiState,
+    viewModel: ChatViewModel,
     onBack: () -> Unit,
-    onSend: (String) -> Unit,
-    onLoadMore: () -> Unit,
-    onRetry: () -> Unit,
-    onClearError: () -> Unit,
-    onOpenOptions: () -> Unit,
-    onToggleShare: (Boolean) -> Unit,
     onOpenHistory: () -> Unit,
 ) {
+    val media = rememberChatMedia()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.error) {
         val error = state.error ?: return@LaunchedEffect
         snackbar.showSnackbar(error)
-        onClearError()
+        viewModel.clearError()
     }
     val name = displayName(state.person.username, state.person.login, state.person.userId)
-    var draft by remember { mutableStateOf("") }
     var optionsOpen by remember { mutableStateOf(false) }
+    val thumbnails = remember { Semaphore(2) }
+    var activeAttachment by remember { mutableStateOf<ChatAttachmentAction?>(null) }
+    val openError = stringResource(Res.string.chat_open_attachment_error)
+    val downloadError = stringResource(Res.string.chat_download_attachment_error)
+    val voiceError by rememberUpdatedState(stringResource(Res.string.chat_play_voice_error))
+    val scope = rememberCoroutineScope()
+    val voice = remember(media, viewModel) {
+        ChatVoiceController(
+            scope,
+            media,
+            load = { viewModel.loadAttachment(it.messageId, it.attachment) },
+            onError = { viewModel.reportError(voiceError) },
+        )
+    }
+    DisposableEffect(voice) { onDispose { voice.stop() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { voice.stop() }
+    fun openAttachment(action: ChatAttachmentAction) {
+        if (activeAttachment == null) {
+            voice.stop()
+            activeAttachment = action
+        }
+    }
+
+    LaunchedEffect(activeAttachment, media) {
+        val action = activeAttachment ?: return@LaunchedEffect
+        val attachment = action.attachment
+        val download = action.download || action.type == ChatMessageType.File
+        try {
+            val bytes = viewModel.loadAttachment(action.messageId, attachment)
+            if (download) {
+                media.save(attachment.filename, attachment.contentType, bytes)
+            } else {
+                media.play(action.type, attachment.filename, attachment.contentType, bytes)
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            viewModel.reportError(if (download) downloadError else openError)
+        } finally {
+            activeAttachment = null
+        }
+    }
     Column(Modifier.fillMaxSize().background(LocalAppColors.current.canvas)) {
         Row(
             Modifier
@@ -150,7 +187,7 @@ fun ChatScreen(
                 modifier = Modifier
                     .size(40.dp)
                     .circleClickable {
-                        onOpenOptions()
+                        viewModel.ensureSharing()
                         optionsOpen = true
                     }
                     .padding(8.dp),
@@ -161,7 +198,7 @@ fun ChatScreen(
                 locationShared = state.locationShared,
                 updating = state.isUpdatingShare,
                 onDismiss = { optionsOpen = false },
-                onToggleShare = onToggleShare,
+                onToggleShare = viewModel::toggleShare,
                 onOpenHistory = {
                     optionsOpen = false
                     onOpenHistory()
@@ -173,7 +210,7 @@ fun ChatScreen(
                 LoadState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = LocalAppColors.current.primary)
                 is LoadState.Failed -> Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(messages.message, color = LocalAppColors.current.muted)
-                    TextButton(onClick = onRetry) { Text(stringResource(Res.string.retry)) }
+                    TextButton(onClick = viewModel::refresh) { Text(stringResource(Res.string.retry)) }
                 }
                 is LoadState.Ready -> if (messages.value.isEmpty()) {
                     Text(
@@ -182,19 +219,26 @@ fun ChatScreen(
                         color = LocalAppColors.current.muted,
                     )
                 } else {
-                    MessageList(messages.value, state.person.userId, state.isLoadingMore, onLoadMore)
+                    MessageList(messages.value, state.isLoadingMore, state.lastSentMessageId, viewModel::loadMore) { message ->
+                        Bubble(message, incoming = message.senderId == state.person.userId) { tint ->
+                            if (message.type == ChatMessageType.Audio) {
+                                val action = ChatAttachmentAction(message.id, message.type, message.attachments.first())
+                                ChatVoiceMessage(action, voice, tint, activeAttachment, ::openAttachment)
+                            } else {
+                                ChatAttachments(
+                                    message, tint, activeAttachment, thumbnails,
+                                    loadThumbnail = { attachment ->
+                                        media.thumbnail(viewModel.loadAttachment(message.id, attachment))
+                                    },
+                                    onAction = ::openAttachment,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
-        Composer(
-            value = draft,
-            sending = state.isSending,
-            onValue = { draft = it },
-            onSend = {
-                onSend(draft)
-                draft = ""
-            },
-        )
+        ChatComposer(state, media, viewModel, onRecordingStart = voice::stop)
         SnackbarHost(snackbar)
     }
 }
@@ -202,11 +246,15 @@ fun ChatScreen(
 @Composable
 private fun MessageList(
     messages: List<ChatMessage>,
-    friendId: Long,
     loadingMore: Boolean,
+    lastSentMessageId: Long?,
     onLoadMore: () -> Unit,
+    itemContent: @Composable (ChatMessage) -> Unit,
 ) {
     val listState = rememberLazyListState()
+    LaunchedEffect(lastSentMessageId) {
+        if (lastSentMessageId != null) listState.animateScrollToItem(0)
+    }
     val nearOlder = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= messages.lastIndex - 2 } == true
     LaunchedEffect(nearOlder, messages.size) {
         if (nearOlder) onLoadMore()
@@ -220,7 +268,7 @@ private fun MessageList(
     ) {
         items(messages.size, key = { messages[it].id }) { index ->
             val message = messages[index]
-            Bubble(message, incoming = message.senderId == friendId)
+            itemContent(message)
         }
         if (loadingMore) {
             item {
@@ -233,7 +281,8 @@ private fun MessageList(
 }
 
 @Composable
-private fun Bubble(message: ChatMessage, incoming: Boolean) {
+private fun Bubble(message: ChatMessage, incoming: Boolean, attachments: @Composable (Color) -> Unit) {
+    val tint = if (incoming) LocalAppColors.current.text else Color.White
     val shape = RoundedCornerShape(
         topStart = 16.dp,
         topEnd = 16.dp,
@@ -253,51 +302,21 @@ private fun Bubble(message: ChatMessage, incoming: Boolean) {
                 .then(if (incoming) Modifier.border(1.dp, LocalAppColors.current.border, shape) else Modifier)
                 .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 8.dp),
         ) {
-            Text(message.body, color = if (incoming) LocalAppColors.current.text else Color.White, fontSize = 15.sp)
+            if (message.attachments.isNotEmpty()) attachments(tint)
+            if (message.body.isNotEmpty()) {
+                Text(
+                    message.body,
+                    modifier = Modifier.padding(top = if (message.attachments.isEmpty()) 0.dp else 6.dp),
+                    color = tint,
+                    fontSize = 15.sp,
+                )
+            }
             Text(
                 formatLocalTime(message.createdAt.toEpochMilliseconds()),
                 modifier = Modifier.align(Alignment.End).padding(top = 4.dp),
                 color = if (incoming) LocalAppColors.current.slate400 else Color.White.copy(alpha = 0.7f),
                 fontSize = 11.sp,
             )
-        }
-    }
-}
-
-@Composable
-private fun Composer(value: String, sending: Boolean, onValue: (String) -> Unit, onSend: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(LocalAppColors.current.surface)
-            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValue,
-            modifier = Modifier
-                .weight(1f)
-                .background(LocalAppColors.current.inputFill, RoundedCornerShape(16.dp))
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            textStyle = androidx.compose.ui.text.TextStyle(color = LocalAppColors.current.text, fontSize = 15.sp),
-            cursorBrush = SolidColor(LocalAppColors.current.primary),
-            maxLines = 4,
-        )
-        Box(
-            Modifier
-                .padding(start = 8.dp)
-                .size(44.dp)
-                .background(LocalAppColors.current.primary, RoundedCornerShape(14.dp))
-                .circleClickable(enabled = value.isNotBlank() && !sending, onClick = onSend),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (sending) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
-            } else {
-                Icon(AppIcons.send, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-            }
         }
     }
 }

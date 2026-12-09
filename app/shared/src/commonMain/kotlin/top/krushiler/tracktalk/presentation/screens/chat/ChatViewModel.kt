@@ -2,6 +2,8 @@ package top.krushiler.tracktalk.presentation.screens.chat
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlin.uuid.Uuid
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -9,24 +11,34 @@ import kotlinx.coroutines.launch
 import top.krushiler.tracktalk.data.network.RealtimeClient
 import top.krushiler.tracktalk.data.repository.ChatRepository
 import top.krushiler.tracktalk.data.repository.FriendsRepository
+import top.krushiler.tracktalk.model.ChatAttachment
 import top.krushiler.tracktalk.model.ChatMessage
+import top.krushiler.tracktalk.model.ChatMessageType
+import top.krushiler.tracktalk.platform.ChatLocalFile
+import top.krushiler.tracktalk.platform.ChatMediaException
+import top.krushiler.tracktalk.platform.ChatMediaLimitBytes
+import top.krushiler.tracktalk.platform.ChatMediaLimitCount
 import top.krushiler.tracktalk.presentation.LoadState
 import top.krushiler.tracktalk.presentation.navigation.PersonRef
 import top.krushiler.tracktalk.presentation.userMessage
 import top.krushiler.tracktalk.ws.RealtimeEvent
 
-data class ChatUiState(
+internal data class ChatUiState(
     val person: PersonRef,
     val messages: LoadState<List<ChatMessage>> = LoadState.Loading,
     val hasMore: Boolean = false,
     val isLoadingMore: Boolean = false,
     val isSending: Boolean = false,
+    val lastSentMessageId: Long? = null,
     val locationShared: Boolean? = null,
     val isUpdatingShare: Boolean = false,
     val error: String? = null,
+    val draft: String = "",
+    val attachmentType: ChatMessageType? = null,
+    val attachments: List<ChatLocalFile> = emptyList(),
 )
 
-class ChatViewModel(
+internal class ChatViewModel(
     person: PersonRef,
     private val chatRepository: ChatRepository,
     private val realtime: RealtimeClient,
@@ -36,6 +48,7 @@ class ChatViewModel(
         field = MutableStateFlow(ChatUiState(person = person))
 
     private var sharingRequest = 0
+    private var clientMessageId: Uuid? = null
 
     init {
         refresh()
@@ -52,11 +65,15 @@ class ChatViewModel(
 
     fun refresh() {
         viewModelScope.launch {
-            uiState.update { it.copy(messages = LoadState.Loading, error = null) }
+            uiState.update {
+                it.copy(messages = (it.messages as? LoadState.Ready) ?: LoadState.Loading, error = null)
+            }
             runCatching { chatRepository.messages(uiState.value.person.userId) }
                 .onSuccess { page ->
-                    uiState.update {
-                        it.copy(messages = LoadState.Ready(page), hasMore = page.size >= PageSize)
+                    uiState.update { state ->
+                        val existing = (state.messages as? LoadState.Ready)?.value.orEmpty()
+                        val merged = (page + existing).distinctBy { it.id }.sortedByDescending { it.id }
+                        state.copy(messages = LoadState.Ready(merged), hasMore = page.size >= PageSize)
                     }
                 }
                 .onFailure { error ->
@@ -90,20 +107,82 @@ class ChatViewModel(
         }
     }
 
-    fun send(body: String) {
-        val text = body.trim()
-        if (text.isEmpty() || uiState.value.isSending) return
-        viewModelScope.launch {
-            uiState.update { it.copy(isSending = true, error = null) }
-            runCatching { chatRepository.send(uiState.value.person.userId, text) }
-                .onSuccess { message ->
-                    prepend(message)
-                    uiState.update { it.copy(isSending = false) }
-                }
-                .onFailure { error ->
-                    uiState.update { it.copy(isSending = false, error = error.userMessage()) }
-                }
+    fun updateDraft(text: String) {
+        val state = uiState.value
+        if (state.isSending || state.attachmentType == ChatMessageType.Audio) return
+        val draft = text.take(4000)
+        if (draft == state.draft) return
+        clientMessageId = null
+        uiState.update { it.copy(draft = draft) }
+    }
+
+    fun addAttachments(type: ChatMessageType, files: List<ChatLocalFile>) {
+        if (files.isEmpty()) return
+        val state = uiState.value
+        val combined = state.attachments + files
+        val countLimit = if (type == ChatMessageType.Image || type == ChatMessageType.Video) ChatMediaLimitCount else 1
+        if (state.isSending || (state.attachmentType != null && state.attachmentType != type) ||
+            combined.size > countLimit || combined.any { it.size !in 1..ChatMediaLimitBytes } ||
+            combined.sumOf { it.size } > ChatMediaLimitBytes ||
+            (type == ChatMessageType.Audio && state.draft.isNotBlank())
+        ) {
+            files.forEach { it.close() }
+            throw ChatMediaException()
         }
+        clientMessageId = null
+        uiState.update { it.copy(attachments = combined, attachmentType = type) }
+    }
+
+    fun removeAttachment(file: ChatLocalFile) {
+        if (uiState.value.isSending || file !in uiState.value.attachments) return
+        file.close()
+        clientMessageId = null
+        uiState.update { state ->
+            val remaining = state.attachments - file
+            state.copy(attachments = remaining, attachmentType = state.attachmentType.takeIf { remaining.isNotEmpty() })
+        }
+    }
+
+    fun send(onMediaError: String) {
+        val state = uiState.value
+        val type = state.attachmentType
+        val text = if (type == ChatMessageType.Audio) "" else state.draft.trim()
+        if (state.isSending || (text.isEmpty() && state.attachments.isEmpty())) return
+        val requestId = if (type == null) null else clientMessageId ?: Uuid.random().also { clientMessageId = it }
+        uiState.update { it.copy(isSending = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val message = if (type == null || requestId == null) {
+                    chatRepository.send(state.person.userId, text)
+                } else {
+                    chatRepository.sendAttachments(state.person.userId, type, text, state.attachments, requestId)
+                }
+                prepend(message)
+                state.attachments.forEach { it.close() }
+                clientMessageId = null
+                uiState.update {
+                    it.copy(
+                        isSending = false,
+                        lastSentMessageId = message.id,
+                        draft = "",
+                        attachments = emptyList(),
+                        attachmentType = null,
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                reportError(if (type == null) error.userMessage() else onMediaError)
+                uiState.update { it.copy(isSending = false) }
+            }
+        }
+    }
+
+    suspend fun loadAttachment(messageId: Long, attachment: ChatAttachment): ByteArray =
+        chatRepository.attachment(messageId, attachment)
+
+    fun reportError(message: String) {
+        uiState.update { it.copy(error = message) }
     }
 
     fun clearError() {
@@ -150,8 +229,13 @@ class ChatViewModel(
         uiState.update { state ->
             val existing = (state.messages as? LoadState.Ready)?.value.orEmpty()
             if (existing.any { it.id == message.id }) state
-            else state.copy(messages = LoadState.Ready(listOf(message) + existing))
+            else state.copy(messages = LoadState.Ready((existing + message).sortedByDescending { it.id }))
         }
+    }
+
+    override fun onCleared() {
+        uiState.value.attachments.forEach { it.close() }
+        super.onCleared()
     }
 
     private companion object {

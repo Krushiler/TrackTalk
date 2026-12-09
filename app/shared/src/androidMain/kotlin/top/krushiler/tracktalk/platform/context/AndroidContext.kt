@@ -2,6 +2,7 @@ package top.krushiler.tracktalk.platform.context
 
 import android.content.Context
 import androidx.activity.ComponentActivity
+import top.krushiler.tracktalk.platform.installChatMedia
 import top.krushiler.tracktalk.platform.avatar.installImagePicker
 import top.krushiler.tracktalk.platform.permission.installLocationPermissions
 import top.krushiler.tracktalk.platform.permission.installNotificationPermissions
@@ -20,4 +21,5 @@ fun installAndroidAppContext(activity: ComponentActivity) {
     installLocationPermissions(activity)
     installNotificationPermissions(activity)
     installImagePicker(activity)
+    installChatMedia(activity)
 }
