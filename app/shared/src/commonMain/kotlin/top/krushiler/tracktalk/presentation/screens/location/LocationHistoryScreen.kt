@@ -76,7 +76,6 @@ import top.krushiler.tracktalk.presentation.theme.AppIcons
 import top.krushiler.tracktalk.presentation.theme.GradientButton
 import top.krushiler.tracktalk.presentation.util.displayName
 import top.krushiler.tracktalk.presentation.widgets.circleClickable
-import top.krushiler.tracktalk.presentation.widgets.roundedClickable
 import top.krushiler.tracktalk.presentation.widgets.FriendPin
 import top.krushiler.tracktalk.presentation.widgets.MapCamera
 import top.krushiler.tracktalk.presentation.widgets.MapMarker
@@ -464,7 +463,7 @@ private fun DateField(
     onClick: () -> Unit,
 ) {
     val colors = LocalAppColors.current
-    Column(Modifier.fillMaxWidth().roundedClickable(shape = RoundedCornerShape(14.dp), onClick = onClick)) {
+    Column(Modifier.fillMaxWidth()) {
         Text(
             label,
             color = if (selected) colors.primary else colors.muted,
@@ -476,6 +475,7 @@ private fun DateField(
                 .padding(top = 6.dp)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
+                .clickable(onClick = onClick)
                 .background(if (selected) colors.primarySoft else colors.canvas)
                 .border(
                     width = 1.dp,
