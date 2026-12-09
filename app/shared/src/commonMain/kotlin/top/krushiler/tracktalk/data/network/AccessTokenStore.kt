@@ -1,6 +1,8 @@
 package top.krushiler.tracktalk.data.network
 
-import kotlin.concurrent.Volatile
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import top.krushiler.tracktalk.data.storage.AuthTokens
@@ -11,38 +13,48 @@ class AccessTokenStore(
     private val storage: TokenStorage = MemoryTokenStorage(),
 ) {
     private val mutex = Mutex()
+    private val tokens = MutableStateFlow(AuthTokens())
     private var loaded = false
 
-    @Volatile
-    var token: String? = null
-        private set
+    val token: String? get() = tokens.value.accessToken
+    val refreshToken: String? get() = tokens.value.refreshToken
+    internal val hasAccessToken = tokens.map { it.accessToken != null }.distinctUntilChanged()
 
-    @Volatile
-    var refreshToken: String? = null
-        private set
-
-    fun hasSession(): Boolean = !token.isNullOrBlank() || !refreshToken.isNullOrBlank()
+    fun hasSession(): Boolean = tokens.value.let { it.accessToken != null || it.refreshToken != null }
 
     suspend fun load() {
         mutex.withLock {
             if (loaded) return
             val stored = storage.read()
-            token = stored.accessToken?.takeIf { it.isNotBlank() }
-            refreshToken = stored.refreshToken?.takeIf { it.isNotBlank() }
+            tokens.value = normalizedTokens(stored.accessToken, stored.refreshToken)
             loaded = true
         }
     }
 
     suspend fun update(access: String?, refresh: String?) {
-        val next = AuthTokens(
-            accessToken = access?.takeIf { it.isNotBlank() },
-            refreshToken = refresh?.takeIf { it.isNotBlank() },
-        )
         mutex.withLock {
-            storage.write(next)
-            token = next.accessToken
-            refreshToken = next.refreshToken
-            loaded = true
+            save(normalizedTokens(access, refresh))
         }
     }
+
+    internal suspend fun updateAfterRefresh(
+        expectedRefresh: String,
+        access: String,
+        refresh: String,
+    ): Boolean = mutex.withLock {
+        if (refreshToken != expectedRefresh) return@withLock false
+        save(normalizedTokens(access, refresh))
+        true
+    }
+
+    private suspend fun save(next: AuthTokens) {
+        storage.write(next)
+        tokens.value = next
+        loaded = true
+    }
+
+    private fun normalizedTokens(access: String?, refresh: String?): AuthTokens = AuthTokens(
+        accessToken = access?.takeIf { it.isNotBlank() },
+        refreshToken = refresh?.takeIf { it.isNotBlank() },
+    )
 }

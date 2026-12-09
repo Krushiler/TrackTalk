@@ -38,8 +38,9 @@ internal fun createHttpClient(
     appBuild: Int,
     accessToken: AccessTokenStore,
     appUpdate: AppUpdateState? = null,
+    requestLogger: Logger = platformHttpLogger,
 ): HttpClient = HttpClient(engine) {
-    configureTrackTalk(baseUrl, appBuild, accessToken, appUpdate)
+    configureTrackTalk(baseUrl, appBuild, accessToken, appUpdate, requestLogger)
 }
 
 private fun HttpClientConfig<*>.configureTrackTalk(
@@ -47,10 +48,11 @@ private fun HttpClientConfig<*>.configureTrackTalk(
     appBuild: Int,
     accessToken: AccessTokenStore,
     appUpdate: AppUpdateState?,
+    requestLogger: Logger,
 ) {
     expectSuccess = true
     install(Logging) {
-        logger = platformHttpLogger
+        logger = requestLogger
         level = LogLevel.INFO
     }
     install(ContentNegotiation) {

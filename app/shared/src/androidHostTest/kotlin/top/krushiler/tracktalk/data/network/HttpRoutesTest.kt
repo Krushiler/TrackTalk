@@ -2,6 +2,8 @@ package top.krushiler.tracktalk.data.network
 
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.logging.EMPTY
+import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -237,7 +239,14 @@ private fun routes(
         requests += request
         handler(request)
     }
-    return HttpRoutes(createHttpClient(engine, baseUrl = "http://localhost", appBuild = 1, accessToken))
+    val http = createHttpClient(
+        engine = engine,
+        baseUrl = "http://localhost",
+        appBuild = 1,
+        accessToken = accessToken,
+        requestLogger = Logger.EMPTY,
+    )
+    return HttpRoutes(http)
 }
 
 private fun OutgoingContent.asText(): String = when (this) {

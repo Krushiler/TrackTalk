@@ -79,7 +79,9 @@ private suspend fun Send.Sender.refreshAndRetry(
             contentType(ContentType.Application.Json)
             setBody(RefreshRequest(refreshToken))
         }.body<RefreshResponse>()
-        accessToken.update(response.accessToken, response.refreshToken)
+        if (!accessToken.updateAfterRefresh(refreshToken, response.accessToken, response.refreshToken)) {
+            throw CancellationException("The session changed during token refresh")
+        }
     }
     request.headers.remove(HttpHeaders.Authorization)
     accessToken.token?.let { token ->
