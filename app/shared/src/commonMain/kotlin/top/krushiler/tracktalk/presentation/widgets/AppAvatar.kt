@@ -1,13 +1,18 @@
 package top.krushiler.tracktalk.presentation.widgets
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -18,17 +23,23 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.offset
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import top.krushiler.tracktalk.data.network.RealtimeClient
 import top.krushiler.tracktalk.di.legacyAvatarHttp
 import top.krushiler.tracktalk.presentation.theme.LocalAppColors
+import tracktalk.app.shared.generated.resources.Res
+import tracktalk.app.shared.generated.resources.presence_offline
+import tracktalk.app.shared.generated.resources.presence_online
 
 @Composable
 fun AppAvatar(
@@ -95,15 +106,29 @@ fun AppAvatar(
                         .background(Color.White, CircleShape),
                 )
             }
-        } else if (showStatusBadge && online == true) {
+        }
+        if (showStatusBadge && online != null) {
+            val colors = LocalAppColors.current
+            val label = stringResource(if (online) Res.string.presence_online else Res.string.presence_offline)
+            val badgeSize = (size * 0.26f).coerceAtLeast(9.dp)
             Box(
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(size * 0.26f)
-                    .border(2.dp, LocalAppColors.current.surface, CircleShape)
-                    .background(LocalAppColors.current.online, CircleShape),
+                    .align(if (live) Alignment.TopEnd else Alignment.BottomEnd)
+                    .size(badgeSize)
+                    .background(if (online) colors.online else colors.offline, CircleShape)
+                    .border((badgeSize * 0.16f).coerceAtMost(2.dp), colors.surface, CircleShape)
+                    .semantics { stateDescription = label },
             )
         }
+    }
+}
+
+@Composable
+internal fun friendOnlineStatus(userId: Long): Boolean? {
+    val presence = koinInject<RealtimeClient>().presence
+    return key(presence, userId) {
+        val status = remember { presence.map { it[userId] }.distinctUntilChanged() }
+        status.collectAsState(initial = presence.value[userId]).value
     }
 }
 

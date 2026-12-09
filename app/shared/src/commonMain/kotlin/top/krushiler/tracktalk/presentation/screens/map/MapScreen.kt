@@ -74,6 +74,7 @@ import top.krushiler.tracktalk.presentation.util.personName
 import top.krushiler.tracktalk.presentation.util.relativeTime
 import top.krushiler.tracktalk.presentation.widgets.AppAvatar
 import top.krushiler.tracktalk.presentation.widgets.circleClickable
+import top.krushiler.tracktalk.presentation.widgets.friendOnlineStatus
 import top.krushiler.tracktalk.presentation.widgets.roundedClickable
 import top.krushiler.tracktalk.presentation.widgets.CameraMotion
 import top.krushiler.tracktalk.presentation.widgets.FriendPin
@@ -318,6 +319,7 @@ private fun SearchCard(
                         color = avatarColor(friend.user.id),
                         imageUrl = friend.user.avatarUrl,
                         size = 36.dp,
+                        online = friendOnlineStatus(friend.user.id),
                     )
                     Text(
                         text = name,
@@ -344,7 +346,13 @@ private fun FriendChip(friend: FriendLocation, onClick: () -> Unit) {
             .padding(start = 5.dp, end = 10.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppAvatar(initials = initialsOf(name), color = avatarColor(friend.user.id), imageUrl = friend.user.avatarUrl, size = 26.dp)
+        AppAvatar(
+            initials = initialsOf(name),
+            color = avatarColor(friend.user.id),
+            imageUrl = friend.user.avatarUrl,
+            size = 26.dp,
+            online = friendOnlineStatus(friend.user.id),
+        )
         Text(
             text = name.substringBefore(' '),
             modifier = Modifier.padding(start = 6.dp),
@@ -449,7 +457,14 @@ private fun FriendSheet(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.roundedClickable(onClick = onOpenHistory)) {
-                AppAvatar(initials = initialsOf(name), color = avatarColor(friend.user.id), imageUrl = friend.user.avatarUrl, size = 60.dp, live = true)
+                AppAvatar(
+                    initials = initialsOf(name),
+                    color = avatarColor(friend.user.id),
+                    imageUrl = friend.user.avatarUrl,
+                    size = 60.dp,
+                    online = friendOnlineStatus(friend.user.id),
+                    live = true,
+                )
                 Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
                     Text(name, color = LocalAppColors.current.text, fontWeight = FontWeight.Bold, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

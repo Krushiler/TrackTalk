@@ -49,6 +49,7 @@ import top.krushiler.tracktalk.presentation.util.avatarColor
 import top.krushiler.tracktalk.presentation.util.displayName
 import top.krushiler.tracktalk.presentation.util.initialsOf
 import top.krushiler.tracktalk.presentation.widgets.AppAvatar
+import top.krushiler.tracktalk.presentation.widgets.friendOnlineStatus
 import top.krushiler.tracktalk.presentation.widgets.roundedClickable
 
 @Composable
@@ -180,6 +181,7 @@ private fun FriendRow(friend: Friend, onClick: () -> Unit) {
             color = avatarColor(friend.id),
             imageUrl = friend.avatarUrl,
             size = 48.dp,
+            online = friendOnlineStatus(friend.id),
         )
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(

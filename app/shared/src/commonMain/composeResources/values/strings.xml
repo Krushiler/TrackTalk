@@ -99,6 +99,8 @@
     <string name="duration_8h">8h</string>
     <string name="blocked_users">Blocked Users</string>
     <string name="friends">Friends</string>
+    <string name="presence_online">Online</string>
+    <string name="presence_offline">Offline</string>
     <string name="no_friends_yet">No friends yet</string>
     <string name="no_friends_found">No friends found for "%1$s"</string>
     <string name="incoming">Incoming</string>

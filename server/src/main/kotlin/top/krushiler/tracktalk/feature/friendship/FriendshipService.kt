@@ -1,7 +1,10 @@
 package top.krushiler.tracktalk.feature.friendship
 
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import top.krushiler.tracktalk.feature.push.PushService
+import top.krushiler.tracktalk.feature.realtime.PresenceService
 import top.krushiler.tracktalk.feature.user.Profiles
 import top.krushiler.tracktalk.http.ApiException
 import top.krushiler.tracktalk.model.Friend
@@ -11,6 +14,7 @@ internal class FriendshipService(
     private val friendships: FriendshipRepository,
     private val profiles: Profiles,
     private val push: PushService,
+    private val presence: PresenceService,
 ) {
     suspend fun request(currentUserId: Long, friendLogin: String): Friendship {
         if (friendLogin.isEmpty() || friendLogin.length > 320) {
@@ -55,12 +59,20 @@ internal class FriendshipService(
     suspend fun outgoing(currentUserId: Long): List<Friendship> = pending(currentUserId, sentByMe = true)
 
     suspend fun accept(currentUserId: Long, requesterId: Long): Friendship {
-        val outcome = when (val accepted = friendships.accept(currentUserId, requesterId)) {
+        // A request cancelled after the commit still needs to update connected friends.
+        val result = withContext(NonCancellable) {
+            val accepted = friendships.accept(currentUserId, requesterId)
+            if (accepted is FriendAccept.Accepted) {
+                presence.friendshipAccepted(accepted.me.id, accepted.other.id)
+            }
+            accepted
+        }
+        val outcome = when (result) {
             FriendAccept.MissingUser -> throw ApiException(HttpStatusCode.Unauthorized, "User not found")
             FriendAccept.InvalidUser -> throw ApiException(HttpStatusCode.BadRequest, "Invalid user")
             FriendAccept.NotFound ->
                 throw ApiException(HttpStatusCode.NotFound, "No pending invitation from this user")
-            is FriendAccept.Accepted -> accepted
+            is FriendAccept.Accepted -> result
         }
         push.send(
             userId = requesterId,

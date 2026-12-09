@@ -99,6 +99,8 @@
     <string name="duration_8h">8ч</string>
     <string name="blocked_users">Заблокированные</string>
     <string name="friends">Друзья</string>
+    <string name="presence_online">В сети</string>
+    <string name="presence_offline">Не в сети</string>
     <string name="no_friends_yet">Пока нет друзей</string>
     <string name="no_friends_found">Друзья по запросу «%1$s» не найдены</string>
     <string name="incoming">Входящие</string>

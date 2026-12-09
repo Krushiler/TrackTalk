@@ -41,7 +41,6 @@ class ChatViewModel(
         refresh()
         loadSharing(reportError = false)
         viewModelScope.launch {
-            realtime.ensureStarted()
             realtime.events.collect { event ->
                 val incoming = event as? RealtimeEvent.ChatMessage ?: return@collect
                 if (incoming.data.userId != person.userId) return@collect

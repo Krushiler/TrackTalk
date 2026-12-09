@@ -6,5 +6,6 @@ import org.koin.dsl.module
 internal fun realtimeModule() = module {
     singleOf(::RealtimeEventBus)
     singleOf(::RealtimeService)
+    singleOf(::PresenceService)
     singleOf(::RealtimeHandler)
 }

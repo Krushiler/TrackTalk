@@ -52,6 +52,10 @@ internal class FriendshipRepository(private val database: GmsDatabase) {
         FriendList.Listed(rows)
     }
 
+    suspend fun acceptedFriendIds(userId: Long): List<Long> = database.transaction {
+        listFriendships(userId, FriendshipStatus.Accepted).map { it.other(userId) }
+    }
+
     suspend fun invitations(currentUserId: Long, sentByMe: Boolean): InvitationList = database.transaction {
         val me = findUser(currentUserId) ?: return@transaction InvitationList.MissingUser
         val rows = listFriendships(me.id, FriendshipStatus.Pending).mapNotNull { row ->
@@ -69,7 +73,7 @@ internal class FriendshipRepository(private val database: GmsDatabase) {
         if (requesterId == me.id) return@transaction FriendAccept.InvalidUser
         val row = pendingFrom(me.id, requesterId) ?: return@transaction FriendAccept.NotFound
         val other = findUser(requesterId) ?: return@transaction FriendAccept.NotFound
-        val saved = saveFriendship(row.copy(status = FriendshipStatus.Accepted))
+        val saved = acceptPendingFriendship(row) ?: return@transaction FriendAccept.NotFound
         FriendAccept.Accepted(saved, me, other)
     }
 
@@ -77,7 +81,7 @@ internal class FriendshipRepository(private val database: GmsDatabase) {
         val me = findUser(currentUserId) ?: return@transaction FriendRemoval.MissingUser
         if (requesterId == me.id) return@transaction FriendRemoval.InvalidUser
         val row = pendingFrom(me.id, requesterId) ?: return@transaction FriendRemoval.NotFound
-        deleteFriendship(row.id)
+        if (!deletePendingFriendship(row.id)) return@transaction FriendRemoval.NotFound
         FriendRemoval.Deleted
     }
 
@@ -89,7 +93,7 @@ internal class FriendshipRepository(private val database: GmsDatabase) {
         if (row == null || row.status != FriendshipStatus.Pending || row.requestedByUserId != me.id) {
             return@transaction FriendRemoval.NotFound
         }
-        deleteFriendship(row.id)
+        if (!deletePendingFriendship(row.id)) return@transaction FriendRemoval.NotFound
         FriendRemoval.Deleted
     }
 
@@ -146,17 +150,18 @@ internal fun insertFriendship(
     )
 }
 
-internal fun saveFriendship(record: FriendshipRecord): FriendshipRecord {
-    val updated = Friendships.update({ Friendships.id eq record.id.asDbId() }) {
-        it[status] = record.status
+private fun acceptPendingFriendship(record: FriendshipRecord): FriendshipRecord? {
+    val updated = Friendships.update({
+        (Friendships.id eq record.id.asDbId()) and (Friendships.status eq FriendshipStatus.Pending)
+    }) {
+        it[status] = FriendshipStatus.Accepted
     }
-    if (updated == 0) error("Friendship ${record.id} is not stored")
-    return record
+    return if (updated == 0) null else record.copy(status = FriendshipStatus.Accepted)
 }
 
-internal fun deleteFriendship(id: Long) {
-    Friendships.deleteWhere { Friendships.id eq id.asDbId() }
-}
+private fun deletePendingFriendship(id: Long): Boolean = Friendships.deleteWhere {
+    (Friendships.id eq id.asDbId()) and (Friendships.status eq FriendshipStatus.Pending)
+} != 0
 
 private fun pendingFrom(me: Long, requesterId: Long): FriendshipRecord? {
     val (low, high) = ordered(me, requesterId) ?: return null

@@ -17,7 +17,7 @@ import top.krushiler.tracktalk.feature.friendship.friendshipRoutes
 import top.krushiler.tracktalk.feature.location.LocationService
 import top.krushiler.tracktalk.feature.location.locationByUserRoutes
 import top.krushiler.tracktalk.feature.location.locationRoutes
-import top.krushiler.tracktalk.feature.realtime.RealtimeService
+import top.krushiler.tracktalk.feature.realtime.PresenceService
 import top.krushiler.tracktalk.feature.realtime.realtimeRoutes
 import top.krushiler.tracktalk.feature.user.UserService
 import top.krushiler.tracktalk.feature.user.userRoutes
@@ -28,7 +28,7 @@ internal fun Application.configureRouting() {
     val friendships by inject<FriendshipService>()
     val locations by inject<LocationService>()
     val chat by inject<ChatService>()
-    val realtime by inject<RealtimeService>()
+    val presence by inject<PresenceService>()
     val tokens by inject<TokenService>()
     routing {
         healthRoutes()
@@ -45,7 +45,7 @@ internal fun Application.configureRouting() {
             }
         }
         realtimeRoutes(
-            realtime = realtime,
+            presence = presence,
             tokens = tokens,
             users = users,
         )

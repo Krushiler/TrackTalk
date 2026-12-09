@@ -27,6 +27,7 @@ import kotlinx.serialization.modules.subclass
 import org.koin.compose.koinInject
 import top.krushiler.tracktalk.data.network.AccessTokenStore
 import top.krushiler.tracktalk.data.network.AppUpdateState
+import top.krushiler.tracktalk.data.network.RealtimeClient
 import top.krushiler.tracktalk.presentation.screens.app.AppOutdatedScreen
 import top.krushiler.tracktalk.presentation.screens.auth.AuthRoute
 import top.krushiler.tracktalk.presentation.screens.chat.ChatRoute
@@ -79,6 +80,11 @@ private fun SessionNavHost(signedIn: Boolean) {
 
     val appUpdate = koinInject<AppUpdateState>()
     val outdated by appUpdate.outdated.collectAsState()
+    val realtime = koinInject<RealtimeClient>()
+    val authenticated = !outdated && backStack.hasAuthenticatedDestination()
+    LaunchedEffect(realtime, authenticated) {
+        if (authenticated) realtime.runSession()
+    }
     LaunchedEffect(outdated) {
         if (outdated && backStack.lastOrNull() !is AppDestination.AppOutdated) {
             backStack.clear()
@@ -155,13 +161,15 @@ private fun SessionNavHost(signedIn: Boolean) {
 private fun List<NavKey>.matchesSession(signedIn: Boolean): Boolean {
     if (lastOrNull() is AppDestination.AppOutdated) return true
     return if (signedIn) {
-        any {
-            it is AppDestination.Home ||
-                    it is AppDestination.AddFriend ||
-                    it is AppDestination.Chat ||
-                    it is AppDestination.LocationHistory
-        }
+        hasAuthenticatedDestination()
     } else {
         isNotEmpty() && all { it is AppDestination.Auth }
     }
+}
+
+private fun List<NavKey>.hasAuthenticatedDestination(): Boolean = any {
+    it is AppDestination.Home ||
+        it is AppDestination.AddFriend ||
+        it is AppDestination.Chat ||
+        it is AppDestination.LocationHistory
 }

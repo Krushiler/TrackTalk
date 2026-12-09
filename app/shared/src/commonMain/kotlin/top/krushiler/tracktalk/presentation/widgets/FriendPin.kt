@@ -38,6 +38,7 @@ fun FriendPin(
         color = avatarColor(user.id),
         imageUrl = user.avatarUrl,
         size = 44.dp,
+        online = friendOnlineStatus(user.id),
         modifier = modifier
             .graphicsLayer {
                 scaleX = scale

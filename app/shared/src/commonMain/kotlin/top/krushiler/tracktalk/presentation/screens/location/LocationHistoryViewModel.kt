@@ -45,7 +45,6 @@ class LocationHistoryViewModel(
     init {
         load()
         viewModelScope.launch {
-            realtime.ensureStarted()
             realtime.events.collect { event ->
                 val update = event as? RealtimeEvent.FriendLocationUpdate ?: return@collect
                 if (update.data.userId != person.userId) return@collect

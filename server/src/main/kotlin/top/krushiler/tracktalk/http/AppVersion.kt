@@ -18,11 +18,18 @@ private val skipPaths = setOf("/", "/health")
 internal fun Application.configureAppVersion() {
     val config by inject<AppConfig>()
     intercept(ApplicationCallPipeline.Plugins) {
-        if (call.request.httpMethod == HttpMethod.Options || call.request.path() in skipPaths) {
+        val path = call.request.path()
+        if (call.request.httpMethod == HttpMethod.Options || path in skipPaths) {
             return@intercept
         }
         val header = call.request.headers[APP_BUILD_HEADER]
-        if (header == null) {
+        val queryBuild = if (path == "/ws" && call.request.httpMethod == HttpMethod.Get) {
+            call.request.queryParameters["app_build"]
+        } else {
+            null
+        }
+        val rawBuild = header ?: queryBuild
+        if (rawBuild == null) {
             call.respond(
                 HttpStatusCode.BadRequest,
                 ErrorResponse("Missing $APP_BUILD_HEADER header"),
@@ -30,11 +37,11 @@ internal fun Application.configureAppVersion() {
             finish()
             return@intercept
         }
-        val build = header.toIntOrNull()
+        val build = rawBuild.toIntOrNull()
         if (build == null) {
             call.respond(
                 HttpStatusCode.BadRequest,
-                ErrorResponse("Invalid $APP_BUILD_HEADER header"),
+                ErrorResponse(if (header != null) "Invalid $APP_BUILD_HEADER header" else "Invalid app_build query parameter"),
             )
             finish()
             return@intercept

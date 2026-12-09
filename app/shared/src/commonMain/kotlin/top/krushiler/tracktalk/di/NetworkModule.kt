@@ -22,6 +22,6 @@ fun networkModule(baseUrl: String, appBuild: Int) = module {
         HttpClient(get<HttpClient>().engine) { expectSuccess = true }
     } onClose { it?.close() }
     single { HttpRoutes(get()) }
-    single { WebSocketRoutes(get(), get()) }
-    single { RealtimeClient(get(), get()) }
+    single { WebSocketRoutes(get(), appBuild, baseUrl) }
+    single { RealtimeClient(get(), get(), get()) }
 }

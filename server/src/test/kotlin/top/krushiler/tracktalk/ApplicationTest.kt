@@ -2,6 +2,7 @@ package top.krushiler.tracktalk
 
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocket
+import io.ktor.client.plugins.websocket.webSocketSession
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -19,6 +20,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import io.ktor.websocket.Frame
+import io.ktor.websocket.WebSocketSession
+import io.ktor.websocket.close
 import io.ktor.websocket.readText
 import java.util.Base64
 import kotlin.test.Test
@@ -30,7 +33,9 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import top.krushiler.tracktalk.config.AppConfig
 import top.krushiler.tracktalk.dto.LoginResponse
 import top.krushiler.tracktalk.dto.RefreshResponse
@@ -214,9 +219,112 @@ class ApplicationTest {
             assertEquals(ada.userId, chat.data.userId)
         }
     }
+
+    @Test
+    fun friendPresenceCountsEverySocketAndRefreshesAfterDisconnect() = testApplication {
+        application { module(testConfig) }
+        val ada = client.login("ada", "secret")
+        val grace = client.login("grace", "secret")
+        client.befriend(ada, grace)
+
+        val sockets = createClient { install(WebSockets) }
+        val adaUrl = "/ws?token=${ada.accessToken}&app_build=1&presence=1"
+        val graceUrl = "/ws?token=${grace.accessToken}&app_build=1&presence=1"
+        sockets.webSocket(adaUrl) adaSocket@{
+            assertEquals(mapOf(grace.userId to false), receivePresence())
+
+            val first = sockets.webSocketSession(graceUrl)
+            assertEquals(mapOf(ada.userId to true), first.receivePresence())
+            assertEquals(mapOf(grace.userId to true), receivePresence())
+
+            val second = sockets.webSocketSession(graceUrl)
+            assertEquals(mapOf(ada.userId to true), second.receivePresence())
+            first.close()
+            try {
+                assertNull(withTimeoutOrNull(250) { incoming.receive() })
+                val sent = client.post("/users/${ada.userId}/messages") {
+                    gms(grace.accessToken)
+                    setBody("""{"body":"hello from the second connection"}""")
+                }
+                assertEquals(HttpStatusCode.Created, sent.status, sent.bodyAsText())
+                val message = GmsJson.decodeFromString<ChatMessage>(sent.bodyAsText())
+                assertEquals(message.id, assertIs<RealtimeEvent.ChatMessage>(receiveRealtime()).data.messageId)
+
+                val sharing = client.post("/users/${ada.userId}/share-location") { gms(grace.accessToken) }
+                assertEquals(HttpStatusCode.OK, sharing.status)
+                val location = client.post("/users/location") {
+                    gms(grace.accessToken)
+                    setBody("""{"latitude":1.5,"longitude":2.5}""")
+                }
+                assertEquals(HttpStatusCode.NoContent, location.status)
+                val update = assertIs<RealtimeEvent.FriendLocationUpdate>(receiveRealtime()).data
+                assertEquals(grace.userId, update.userId)
+                assertEquals(1.5, update.latitude)
+            } finally {
+                second.cancel()
+            }
+            assertEquals(mapOf(grace.userId to false), receivePresence())
+
+            sockets.webSocket(graceUrl) {
+                assertEquals(mapOf(ada.userId to true), receivePresence())
+                assertEquals(mapOf(grace.userId to true), this@adaSocket.receivePresence())
+            }
+        }
+        sockets.webSocket(adaUrl) {
+            assertEquals(mapOf(grace.userId to false), receivePresence())
+        }
+    }
+
+    @Test
+    fun friendPresenceIsPrivateUntilAcceptanceAndUpdatesBothConnectedFriends() = testApplication {
+        application { module(testConfig) }
+        val ada = client.login("ada", "secret")
+        val grace = client.login("grace", "secret")
+        val outsider = client.login("outsider", "secret")
+        val request = client.post("/users/friend-request") {
+            gms(ada.accessToken)
+            setBody("""{"friend_login":"${grace.login}"}""")
+        }
+        assertEquals(HttpStatusCode.Created, request.status)
+
+        val sockets = createClient { install(WebSockets) }
+        sockets.webSocket("/ws?token=${outsider.accessToken}&app_build=1&presence=1") outsiderSocket@{
+            assertEquals(emptyMap(), receivePresence())
+            sockets.webSocket("/ws?token=${ada.accessToken}&app_build=1&presence=1") adaSocket@{
+                assertEquals(emptyMap(), receivePresence())
+                sockets.webSocket("/ws?token=${grace.accessToken}&app_build=1&presence=1") {
+                    assertEquals(emptyMap(), receivePresence())
+                    val accepted = client.post("/users/${ada.userId}/accept-friend") { gms(grace.accessToken) }
+                    assertEquals(HttpStatusCode.OK, accepted.status)
+                    assertEquals(mapOf(ada.userId to true), receivePresence())
+                    assertEquals(mapOf(grace.userId to true), this@adaSocket.receivePresence())
+                    assertNull(withTimeoutOrNull(250) { this@outsiderSocket.incoming.receive() })
+                }
+            }
+        }
+    }
+
+    @Test
+    fun appBuildQueryFallbackIsLimitedToWebSocketRoute() = testApplication {
+        application { module(testConfig) }
+        assertEquals(HttpStatusCode.UpgradeRequired, client.get("/ws?app_build=0").status)
+        assertEquals(HttpStatusCode.BadRequest, client.get("/ws?app_build=bad").status)
+        assertEquals(HttpStatusCode.BadRequest, client.get("/users/me?app_build=1").status)
+        val headerTakesPrecedence = client.get("/ws?app_build=1") { header("X-App-Build", "0") }
+        assertEquals(HttpStatusCode.UpgradeRequired, headerTakesPrecedence.status)
+    }
+
 }
 
 private val testConfig = AppConfig(jwtSecret = "test-secret", bcryptCost = 4)
+
+private suspend fun WebSocketSession.receiveRealtime(): RealtimeEvent = withTimeout(5_000) {
+    val frame = assertIs<Frame.Text>(incoming.receive())
+    GmsJson.decodeFromString<RealtimeEvent>(frame.readText())
+}
+
+private suspend fun WebSocketSession.receivePresence(): Map<Long, Boolean> =
+    assertIs<RealtimeEvent.FriendPresence>(receiveRealtime()).data.friends.associate { it.userId to it.online }
 
 private fun io.ktor.client.request.HttpRequestBuilder.gms(token: String? = null) {
     header("X-App-Build", "1")
@@ -231,4 +339,14 @@ private suspend fun io.ktor.client.HttpClient.login(login: String, password: Str
     }
     assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
     return GmsJson.decodeFromString(response.bodyAsText())
+}
+
+private suspend fun io.ktor.client.HttpClient.befriend(first: LoginResponse, second: LoginResponse) {
+    val request = post("/users/friend-request") {
+        gms(first.accessToken)
+        setBody("""{"friend_login":"${second.login}"}""")
+    }
+    assertEquals(HttpStatusCode.Created, request.status, request.bodyAsText())
+    val response = post("/users/${first.userId}/accept-friend") { gms(second.accessToken) }
+    assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
 }

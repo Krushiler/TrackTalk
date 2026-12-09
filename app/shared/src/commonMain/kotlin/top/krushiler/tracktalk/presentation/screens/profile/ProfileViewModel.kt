@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import top.krushiler.tracktalk.data.network.RealtimeClient
 import top.krushiler.tracktalk.data.repository.AuthRepository
 import top.krushiler.tracktalk.model.User
 import top.krushiler.tracktalk.platform.AvatarPick
@@ -34,7 +33,6 @@ data class ProfileUiState(
 class ProfileViewModel(
     private val authRepository: AuthRepository,
     private val avatarPicker: AvatarPicker,
-    private val realtime: RealtimeClient,
 ) : ViewModel() {
     val uiState: StateFlow<ProfileUiState>
         field = MutableStateFlow(ProfileUiState())
@@ -93,7 +91,6 @@ class ProfileViewModel(
     fun logout() {
         viewModelScope.launch {
             clearBackgroundLocationSync()
-            realtime.stop()
             authRepository.logout()
             uiState.update { it.copy(loggedOut = true) }
         }

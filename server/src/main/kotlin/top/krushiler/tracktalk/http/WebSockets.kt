@@ -5,5 +5,8 @@ import io.ktor.server.application.install
 import io.ktor.server.websocket.WebSockets
 
 internal fun Application.configureWebSockets() {
-    install(WebSockets)
+    install(WebSockets) {
+        pingPeriodMillis = 20_000
+        timeoutMillis = 10_000
+    }
 }

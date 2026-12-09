@@ -24,6 +24,8 @@ import top.krushiler.tracktalk.model.LocationSharing
 import top.krushiler.tracktalk.model.User
 import top.krushiler.tracktalk.ws.ChatMessageReceivedData
 import top.krushiler.tracktalk.ws.FriendLocationUpdateData
+import top.krushiler.tracktalk.ws.FriendPresenceData
+import top.krushiler.tracktalk.ws.FriendPresenceEntry
 import top.krushiler.tracktalk.ws.RealtimeEvent
 
 class GmsContractTest {
@@ -196,5 +198,16 @@ class GmsContractTest {
                 GmsJson.encodeToString(RealtimeEvent.serializer(), unknownEvent),
             ),
         )
+    }
+
+    @Test
+    fun friendPresenceSnapshotRoundTripsOnlineAndOfflineFriends() {
+        val snapshot = RealtimeEvent.FriendPresence(
+            FriendPresenceData(listOf(FriendPresenceEntry(4, true), FriendPresenceEntry(7, false))),
+        )
+        val wire = """{"type":"friend_presence","data":{"friends":[{"user_id":4,"online":true},{"user_id":7,"online":false}]}}"""
+
+        assertEquals(wire, GmsJson.encodeToString(RealtimeEvent.serializer(), snapshot))
+        assertEquals(snapshot, GmsJson.decodeFromString<RealtimeEvent>(wire))
     }
 }

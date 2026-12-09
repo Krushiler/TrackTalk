@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,9 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import top.krushiler.tracktalk.data.network.RealtimeClient
 import top.krushiler.tracktalk.presentation.navigation.PersonRef
 import top.krushiler.tracktalk.presentation.screens.friends.FriendsRoute
 import top.krushiler.tracktalk.presentation.screens.map.MapRoute
@@ -34,9 +31,7 @@ fun HomeRoute(
     onAddFriend: () -> Unit,
     locationSync: LocationSyncViewModel = koinViewModel(),
 ) {
-    val realtime = koinInject<RealtimeClient>()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(Unit) { realtime.ensureStarted() }
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) locationSync.onAppResumed()

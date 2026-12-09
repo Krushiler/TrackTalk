@@ -65,6 +65,7 @@ import top.krushiler.tracktalk.presentation.navigation.PersonRef
 import top.krushiler.tracktalk.presentation.theme.LocalAppColors
 import top.krushiler.tracktalk.presentation.theme.AppIcons
 import top.krushiler.tracktalk.presentation.widgets.circleClickable
+import top.krushiler.tracktalk.presentation.widgets.friendOnlineStatus
 import top.krushiler.tracktalk.presentation.widgets.roundedClickable
 import top.krushiler.tracktalk.presentation.util.avatarColor
 import top.krushiler.tracktalk.presentation.util.displayName
@@ -128,7 +129,13 @@ fun ChatScreen(
                 tint = LocalAppColors.current.primary,
                 modifier = Modifier.size(40.dp).circleClickable(onClick = onBack).padding(6.dp),
             )
-            AppAvatar(initials = initialsOf(name), color = avatarColor(state.person.userId), imageUrl = state.person.avatarUrl, size = 40.dp)
+            AppAvatar(
+                initials = initialsOf(name),
+                color = avatarColor(state.person.userId),
+                imageUrl = state.person.avatarUrl,
+                size = 40.dp,
+                online = friendOnlineStatus(state.person.userId),
+            )
             Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
                 Text(name, color = LocalAppColors.current.text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 val login = state.person.login

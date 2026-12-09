@@ -33,6 +33,10 @@ sealed interface RealtimeEvent {
         val data: ChatMessageReceivedData,
     ) : RealtimeEvent
 
+    data class FriendPresence(
+        val data: FriendPresenceData,
+    ) : RealtimeEvent
+
     data class Unknown(
         val type: String,
         val data: JsonElement,
@@ -53,6 +57,12 @@ data class ChatMessageReceivedData(
     val createdAt: Instant,
 )
 
+@Serializable
+data class FriendPresenceData(val friends: List<FriendPresenceEntry>)
+
+@Serializable
+data class FriendPresenceEntry(val userId: Long, val online: Boolean)
+
 object RealtimeEventSerializer : KSerializer<RealtimeEvent> {
     override val descriptor: SerialDescriptor = JsonElement.serializer().descriptor
 
@@ -67,6 +77,10 @@ object RealtimeEventSerializer : KSerializer<RealtimeEvent> {
             is RealtimeEvent.ChatMessage -> envelope(
                 type = "chat_message",
                 data = jsonEncoder.json.encodeToJsonElement(ChatMessageReceivedData.serializer(), value.data),
+            )
+            is RealtimeEvent.FriendPresence -> envelope(
+                type = "friend_presence",
+                data = jsonEncoder.json.encodeToJsonElement(FriendPresenceData.serializer(), value.data),
             )
             is RealtimeEvent.Unknown -> envelope(value.type, value.data)
         }
@@ -87,6 +101,9 @@ object RealtimeEventSerializer : KSerializer<RealtimeEvent> {
             )
             "chat_message" -> RealtimeEvent.ChatMessage(
                 jsonDecoder.json.decodeFromJsonElement(ChatMessageReceivedData.serializer(), data),
+            )
+            "friend_presence" -> RealtimeEvent.FriendPresence(
+                jsonDecoder.json.decodeFromJsonElement(FriendPresenceData.serializer(), data),
             )
             else -> RealtimeEvent.Unknown(type, data)
         }

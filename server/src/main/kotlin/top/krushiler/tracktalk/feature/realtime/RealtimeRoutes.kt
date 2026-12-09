@@ -7,12 +7,20 @@ import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readBytes
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import top.krushiler.tracktalk.GmsJson
 import top.krushiler.tracktalk.feature.auth.TokenService
 import top.krushiler.tracktalk.feature.user.UserService
 import top.krushiler.tracktalk.http.ApiException
+import top.krushiler.tracktalk.ws.FriendPresenceData
+import top.krushiler.tracktalk.ws.FriendPresenceEntry
+import top.krushiler.tracktalk.ws.RealtimeEvent
 
 internal fun Route.realtimeRoutes(
-    realtime: RealtimeService,
+    presence: PresenceService,
     tokens: TokenService,
     users: UserService,
 ) {
@@ -30,13 +38,30 @@ internal fun Route.realtimeRoutes(
             return@webSocket
         }
         val socket = ClientSocket { text -> send(Frame.Text(text)) }
-        realtime.connect(userId, socket)
         try {
-            for (frame in incoming) {
-                frame.readBytes()
+            val snapshot = presence.connect(userId, socket)
+            coroutineScope {
+                val sender = if (call.request.queryParameters["presence"] == "1") {
+                    launch {
+                        snapshot.collect { friends ->
+                            val entries = friends.map { (id, online) -> FriendPresenceEntry(id, online) }
+                            val event = RealtimeEvent.FriendPresence(FriendPresenceData(entries))
+                            socket.send(GmsJson.encodeToString(RealtimeEvent.serializer(), event))
+                        }
+                    }
+                } else {
+                    null
+                }
+                try {
+                    for (frame in incoming) {
+                        frame.readBytes()
+                    }
+                } finally {
+                    sender?.cancel()
+                }
             }
         } finally {
-            realtime.disconnect(userId, socket)
+            withContext(NonCancellable) { presence.disconnect(userId, socket) }
         }
     }
 }
