@@ -121,7 +121,7 @@
     <string name="location_shared">Геолокация открыта</string>
     <string name="location_sharing_stopped">Доступ к геолокации закрыт</string>
     <string name="open_street_map_contributors">Участники OpenStreetMap</string>
-    <string name="map_unavailable">Карта доступна в приложениях для Android и iOS.</string>
+    <string name="map_unavailable">Карта доступна в JavaScript-версии сайта и в приложениях для Android и iOS.</string>
     <string name="sharing_live_location_status">Трансляция геолокации</string>
     <string name="away">от вас</string>
     <string name="latitude">Широта</string>

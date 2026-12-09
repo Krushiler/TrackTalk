@@ -5,7 +5,11 @@ import androidx.compose.ui.window.ComposeViewport
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
-    ComposeViewport {
-        App()
+    prepareWebApp {
+        ComposeViewport {
+            App()
+        }
     }
 }
+
+internal expect fun prepareWebApp(start: () -> Unit)

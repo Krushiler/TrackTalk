@@ -21,9 +21,7 @@ actual fun ApplySystemBars(mode: ThemeMode, dark: Boolean) {
 
 @OptIn(ExperimentalWasmJsInterop::class)
 @JsFun("(scheme) => { document.documentElement.style.colorScheme = scheme }")
-private fun setDocumentColorScheme(scheme: JsString) {
-    error("Implemented in JavaScript")
-}
+private external fun setDocumentColorScheme(scheme: JsString)
 
 private val ThemeMode.colorScheme: String
     get() = when (this) {

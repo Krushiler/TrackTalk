@@ -121,7 +121,7 @@
     <string name="location_shared">Location shared</string>
     <string name="location_sharing_stopped">Location sharing stopped</string>
     <string name="open_street_map_contributors">OpenStreetMap contributors</string>
-    <string name="map_unavailable">Maps are available in the Android and iOS apps.</string>
+    <string name="map_unavailable">Maps are available in the JavaScript web build and the Android and iOS apps.</string>
     <string name="sharing_live_location_status">Sharing live location</string>
     <string name="away">away</string>
     <string name="latitude">Latitude</string>

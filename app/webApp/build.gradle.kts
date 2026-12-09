@@ -8,6 +8,7 @@ plugins {
 
 kotlin {
     js {
+        useEsModules()
         browser()
         binaries.executable()
     }
@@ -19,6 +20,9 @@ kotlin {
     }
 
     sourceSets {
+        jsMain.dependencies {
+            implementation(libs.maplibre.compose)
+        }
         commonMain.dependencies {
             implementation(project(":app:shared"))
 

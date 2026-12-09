@@ -31,6 +31,7 @@ kotlin {
         }
     }
     js {
+        useEsModules()
         browser()
         binaries.executable()
     }
@@ -58,9 +59,19 @@ kotlin {
            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
        }
     }
+    applyDefaultHierarchyTemplate()
     sourceSets {
+        val maplibreMain by creating {
+            dependsOn(commonMain.get())
+            dependencies {
+                implementation(libs.maplibre.compose)
+            }
+        }
+        androidMain.get().dependsOn(maplibreMain)
+        iosMain.get().dependsOn(maplibreMain)
+        jsMain.get().dependsOn(maplibreMain)
+
         androidMain.dependencies {
-            implementation(libs.maplibre.compose)
             runtimeOnly(libs.maplibre.compose.runtime.opengl)
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
@@ -102,7 +113,6 @@ kotlin {
         }
         iosMain.dependencies {
             implementation(libs.ktor.clientDarwin)
-            implementation(libs.maplibre.compose)
             implementation(libs.androidx.datastore.preferences)
         }
         jsMain.dependencies {
