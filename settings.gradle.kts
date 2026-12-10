@@ -27,8 +27,10 @@ dependencyResolutionManagement {
     }
 }
 
-include(":app:androidApp")
-include(":app:shared")
-include(":app:webApp")
+if (!providers.gradleProperty("serverOnly").isPresent) {
+    include(":app:androidApp")
+    include(":app:shared")
+    include(":app:webApp")
+}
 include(":core")
 include(":server")
