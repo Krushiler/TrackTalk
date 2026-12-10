@@ -10,7 +10,7 @@
     <link type="text/css" rel="stylesheet" href="styles.css">
 </head>
 <body style="text-align: center; align-content: center">
-    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 50 50" role="presentation">
+    <svg id="startup-spinner" xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 50 50" role="presentation">
         <circle cx="25" cy="25" r="20" stroke="#ccc" stroke-width="4" fill="none"/>
         <circle cx="25" cy="25" r="20" stroke="#333" stroke-width="4" fill="none" stroke-linecap="round"
                 stroke-dasharray="90 125">
@@ -18,7 +18,41 @@
                               repeatCount="indefinite"/>
         </circle>
     </svg>
+    <main id="startup-error" hidden style="max-width: 32rem; margin: auto; padding: 1rem" role="alert">
+        <h1>TrackTalk</h1>
+        <p id="startup-message"></p>
+        <a id="startup-download" hidden>Download for Android</a>
+    </main>
     <script src="chat-media.js"></script>
-    <script type="application/javascript" src="webApp.js"></script>
+    <script>
+        function showStartupError(message) {
+            document.getElementById("startup-spinner").remove();
+            document.getElementById("startup-message").textContent = message;
+            const downloadUrl = document.querySelector('meta[name="tracktalk-download-url"]').content.trim();
+            if (downloadUrl) {
+                const download = document.getElementById("startup-download");
+                download.href = downloadUrl;
+                download.hidden = false;
+            }
+            document.getElementById("startup-error").hidden = false;
+        }
+
+        let context;
+        try {
+            context = document.createElement("canvas").getContext("webgl2");
+        } catch {
+            // Some browsers throw when graphics access is disabled.
+        }
+
+        if (context) {
+            context.getExtension("WEBGL_lose_context")?.loseContext();
+            const app = document.createElement("script");
+            app.src = "webApp.js";
+            app.onerror = () => showStartupError("TrackTalk could not load. Reload the page to try again.");
+            document.body.append(app);
+        } else {
+            showStartupError("TrackTalk needs WebGL 2. Try a browser with graphics acceleration enabled.");
+        }
+    </script>
 </body>
 </html>

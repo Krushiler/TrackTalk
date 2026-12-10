@@ -22,11 +22,23 @@ internal class TokenService(config: AppConfig) {
         sign(login, userId, REFRESH, refreshExpireMillis)
 
     fun isAccessToken(payload: Payload): Boolean =
-        payload.getClaim(TOKEN_USE).asString() == ACCESS && payload.getClaim("user_id").asLong() != null
+        payload.getClaim("user_id").asLong() != null && isAccessTokenUse(payload)
 
-    fun userId(token: String): Long = userId(verified(token), ACCESS)
+    fun userId(token: String): Long = verified(token).let { payload ->
+        if (!isAccessToken(payload)) invalidToken()
+        requireNotNull(payload.getClaim("user_id").asLong())
+    }
 
-    fun refreshUserId(token: String): Long = userId(verified(token), REFRESH)
+    fun refreshUserId(token: String): Long = verified(token).let { payload ->
+        if (payload.getClaim(TOKEN_USE).asString() != REFRESH) invalidToken()
+        payload.getClaim("user_id").asLong() ?: invalidToken()
+    }
+
+    private fun isAccessTokenUse(payload: Payload): Boolean {
+        val use = payload.getClaim(TOKEN_USE)
+        // GMS access tokens predate the token_use claim.
+        return use.asString() == ACCESS || use.isMissing
+    }
 
     private fun sign(login: String, userId: Long, use: String, expireMillis: Long): String =
         JWT.create()
@@ -42,13 +54,8 @@ internal class TokenService(config: AppConfig) {
         throw ApiException(HttpStatusCode.Unauthorized, "Invalid or expired token")
     }
 
-    private fun userId(payload: Payload, expectedUse: String): Long {
-        if (payload.getClaim(TOKEN_USE).asString() != expectedUse) {
-            throw ApiException(HttpStatusCode.Unauthorized, "Invalid or expired token")
-        }
-        return payload.getClaim("user_id").asLong()
-            ?: throw ApiException(HttpStatusCode.Unauthorized, "Invalid token payload")
-    }
+    private fun invalidToken(): Nothing =
+        throw ApiException(HttpStatusCode.Unauthorized, "Invalid or expired token")
 
     private companion object {
         const val TOKEN_USE = "token_use"

@@ -6,5 +6,5 @@ import top.krushiler.tracktalk.database.GmsDatabase
 
 internal fun databaseModule(config: AppConfig) = module {
     single { config }
-    single { GmsDatabase(config.databaseUrl) }
+    single(createdAtStart = true) { GmsDatabase(config.databaseUrl) }
 }

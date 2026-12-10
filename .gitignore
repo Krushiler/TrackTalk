@@ -11,6 +11,7 @@ key.properties
 **/*.jks
 .env
 server/.env
+/server/backups/
 google-services.json
 GoogleService-Info.plist
 *firebase-adminsdk*.json

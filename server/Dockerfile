@@ -25,6 +25,8 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY --from=build /workspace/server/build/install/server/ ./
+# Gradle can copy downloaded libraries with owner-only permissions.
+RUN chmod a+r /app/lib/*.jar
 
 USER app
 
