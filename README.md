@@ -35,6 +35,17 @@ For local web sign-in, start `./gradlew :server:run` alongside either web task. 
 
 For local chat testing, set `TRACKTALK_API_BASE_URL` in the iOS Xcode scheme to point at a reachable HTTPS TrackTalk API. Web uses its serving origin for API and WebSocket requests. Serve the Web build and API behind the same origin, using HTTPS or localhost for microphone access.
 
+### Deploying the server with Docker
+
+On the Linux deployment host, copy `server/.env.example` to `server/.env` and set `JWT_SECRET`, `DATABASE_URL`, and the S3 endpoint and credentials. If you already have a production env file, keep its existing values and add `S3_CHAT_BUCKET` as needed. Compose uses host networking, so endpoints on the host can use `localhost`. TrackTalk listens on port 8000.
+
+Run these commands from the repository root. Docker builds the server from source using JDK 21.
+
+```sh
+docker compose -f server/docker-compose.yml up --build -d --wait
+curl -fsS http://127.0.0.1:8000/health
+```
+
 The production server stores chat attachments in the private `S3_CHAT_BUCKET` bucket. Give the configured S3 credentials read, write, and delete access to that bucket, and allow a 51 MiB request body through the reverse proxy for chat uploads. Deploy the server with the updated database schema before rolling out the clients.
 
 Voice messages are stored as AAC audio in M4A files. The server image includes FFmpeg and FFprobe to validate voice uploads and convert browser recordings when needed. For a server run directly on your machine, install both tools and make them available on `PATH`.

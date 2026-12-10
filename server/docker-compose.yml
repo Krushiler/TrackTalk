@@ -1,11 +1,12 @@
-# Requires ./gradlew :server:installDist first. Listens on port 8000, like gms_server.
 services:
   tracktalk-server:
     build:
-      context: ./build/install/server
-      dockerfile: ../../../Dockerfile
+      context: ..
+      dockerfile: server/Dockerfile
     container_name: tracktalk-server
+    init: true
     restart: unless-stopped
+    # Production PostgreSQL and S3 endpoints can be bound to the Linux host's loopback.
     network_mode: host
     env_file:
       - .env
