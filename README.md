@@ -50,6 +50,12 @@ The production server stores chat attachments in the private `S3_CHAT_BUCKET` bu
 
 Voice messages are stored as AAC audio in M4A files. The server image includes FFmpeg and FFprobe to validate voice uploads and convert browser recordings when needed. For a server run directly on your machine, install both tools and make them available on `PATH`.
 
+### Redis for online status
+
+Compose starts Redis on `127.0.0.1:6379`. Set `REDIS_URL=redis://127.0.0.1:6379` in an existing `server/.env` to enable it. For a directly run server, use the same setting with a local Redis instance or supply your Redis endpoint. When the setting is empty or Redis is unavailable, friend presence uses the server's local WebSocket connections.
+
+TrackTalk batches Redis lookups for accepted friends. Connected users on other server processes are refreshed every five seconds, and their presence expires within 30 seconds if a process stops renewing it.
+
 ### Android APK downloads from Web
 
 1. Build the signed APK for the production backend with `./gradlew :app:androidApp:assembleBackendRelease`. The output is under `app/androidApp/build/outputs/apk/backend/release/`.
