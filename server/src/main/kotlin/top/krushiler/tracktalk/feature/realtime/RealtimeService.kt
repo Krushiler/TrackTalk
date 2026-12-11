@@ -28,7 +28,7 @@ internal class RealtimeService {
         }
     }
 
-    fun isOnline(userId: Long): Boolean {
+    fun hasLocalConnection(userId: Long): Boolean {
         val set = connections[userId] ?: return false
         synchronized(set) { return set.isNotEmpty() }
     }

@@ -45,10 +45,12 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import org.junit.Assume.assumeTrue
 import top.krushiler.tracktalk.config.AppConfig
 import top.krushiler.tracktalk.dto.LoginResponse
 import top.krushiler.tracktalk.dto.RefreshResponse
 import top.krushiler.tracktalk.feature.chat.VoiceAudioProcessor
+import top.krushiler.tracktalk.feature.realtime.RedisPresenceCache
 import top.krushiler.tracktalk.model.ChatMessage
 import top.krushiler.tracktalk.model.ChatMessageType
 import top.krushiler.tracktalk.model.User
@@ -283,6 +285,37 @@ class ApplicationTest {
         }
         sockets.webSocket(adaUrl) {
             assertEquals(mapOf(grace.userId to false), receivePresence())
+        }
+    }
+
+    @Test
+    fun friendPresenceReadsAndRefreshesRemoteConnectionsFromRedis() = testApplication {
+        val redisUrl = System.getenv("TRACKTALK_TEST_REDIS_URL")
+        assumeTrue("Set TRACKTALK_TEST_REDIS_URL to a dedicated test Redis database", redisUrl != null)
+        application { module(testConfig.copy(redisUrl = redisUrl)) }
+        val ada = client.login("ada", "secret")
+        val grace = client.login("grace", "secret")
+        client.befriend(ada, grace)
+
+        RedisPresenceCache(checkNotNull(redisUrl)).use { first ->
+            RedisPresenceCache(redisUrl).use { second ->
+                val users = listOf(grace.userId)
+                try {
+                    first.renew(users)
+                    second.renew(users)
+                    first.remove(grace.userId)
+
+                    val sockets = createClient { install(WebSockets) }
+                    sockets.webSocket("/ws?token=${ada.accessToken}&app_build=1&presence=1") {
+                        assertEquals(mapOf(grace.userId to true), receivePresence())
+                        second.remove(grace.userId)
+                        assertEquals(mapOf(grace.userId to false), receivePresence(timeoutMillis = 10_000))
+                    }
+                } finally {
+                    first.remove(grace.userId)
+                    second.remove(grace.userId)
+                }
+            }
         }
     }
 
@@ -532,13 +565,14 @@ private fun mp4AudioFixture(marker: Int): ByteArray = ByteBuffer.allocate(16)
 
 private val testConfig = AppConfig(jwtSecret = "test-secret", bcryptCost = 4)
 
-private suspend fun WebSocketSession.receiveRealtime(): RealtimeEvent = withTimeout(5_000) {
-    val frame = assertIs<Frame.Text>(incoming.receive())
-    GmsJson.decodeFromString<RealtimeEvent>(frame.readText())
-}
+private suspend fun WebSocketSession.receiveRealtime(timeoutMillis: Long = 5_000): RealtimeEvent =
+    withTimeout(timeoutMillis) {
+        val frame = assertIs<Frame.Text>(incoming.receive())
+        GmsJson.decodeFromString<RealtimeEvent>(frame.readText())
+    }
 
-private suspend fun WebSocketSession.receivePresence(): Map<Long, Boolean> =
-    assertIs<RealtimeEvent.FriendPresence>(receiveRealtime()).data.friends.associate { it.userId to it.online }
+private suspend fun WebSocketSession.receivePresence(timeoutMillis: Long = 5_000): Map<Long, Boolean> =
+    assertIs<RealtimeEvent.FriendPresence>(receiveRealtime(timeoutMillis)).data.friends.associate { it.userId to it.online }
 
 private fun io.ktor.client.request.HttpRequestBuilder.gms(token: String? = null) {
     header("X-App-Build", "1")

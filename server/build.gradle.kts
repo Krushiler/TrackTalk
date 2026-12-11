@@ -60,6 +60,7 @@ dependencies {
     implementation(libs.exposed.jdbc)
     implementation(libs.exposed.java.time)
     implementation(libs.postgresql)
+    implementation(libs.jedis)
     implementation(libs.minio)
     implementation(libs.koin.ktor)
     implementation(libs.koin.logger.slf4j)

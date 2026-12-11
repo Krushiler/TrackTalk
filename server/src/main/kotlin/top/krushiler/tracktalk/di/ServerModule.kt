@@ -17,6 +17,6 @@ internal fun serverModules(config: AppConfig): List<Module> = listOf(
     friendshipModule(),
     locationModule(),
     chatModule(config.avatarStorage, config.chatStorageBucket),
-    realtimeModule(),
+    realtimeModule(config.redisUrl),
     pushModule(),
 )

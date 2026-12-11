@@ -17,7 +17,7 @@ internal class PushService(
         data: Map<String, String>,
         skipIfOnline: Boolean = false,
     ) {
-        if (skipIfOnline && realtime.isOnline(userId)) return
+        if (skipIfOnline && realtime.hasLocalConnection(userId)) return
         val token = users.fcmToken(userId)
         if (token.isNullOrBlank()) return
         logger.info(

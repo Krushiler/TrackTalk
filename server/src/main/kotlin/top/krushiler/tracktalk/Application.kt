@@ -11,6 +11,7 @@ import org.koin.ktor.plugin.Koin
 import org.koin.logger.slf4jLogger
 import top.krushiler.tracktalk.config.AppConfig
 import top.krushiler.tracktalk.di.serverModules
+import top.krushiler.tracktalk.feature.realtime.PresenceService
 import top.krushiler.tracktalk.feature.realtime.RealtimeHandler
 import top.krushiler.tracktalk.http.configureAppVersion
 import top.krushiler.tracktalk.http.configureAuthentication
@@ -36,6 +37,10 @@ internal fun Application.module(config: AppConfig, overrides: List<Module>) {
     }
     val realtimeHandler by inject<RealtimeHandler>()
     launch { realtimeHandler.start() }
+    if (config.redisUrl != null) {
+        val presence by inject<PresenceService>()
+        launch { presence.refreshFromRedis() }
+    }
     configureSerialization()
     configureStatusPages()
     configureCors()

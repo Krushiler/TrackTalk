@@ -13,6 +13,7 @@ data class AppConfig(
     val databaseUrl: String? = null,
     val avatarStorage: S3AvatarConfig? = null,
     val chatStorageBucket: String = "tracktalk-chat",
+    val redisUrl: String? = null,
 ) {
     companion object {
         fun fromEnvironment(): AppConfig {
@@ -33,6 +34,7 @@ data class AppConfig(
                 databaseUrl = databaseUrl,
                 avatarStorage = S3AvatarConfig.fromEnvironment(dotenv, required = databaseUrl != null),
                 chatStorageBucket = env(dotenv, "S3_CHAT_BUCKET") ?: "tracktalk-chat",
+                redisUrl = env(dotenv, "REDIS_URL"),
             )
         }
     }
